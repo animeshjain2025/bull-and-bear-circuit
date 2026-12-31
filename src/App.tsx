@@ -4,12 +4,12 @@ import { useAuth } from './lib/auth'
 import Layout from './components/Layout'
 import Login from './pages/Login'
 import SetupNeeded from './pages/SetupNeeded'
-import Placeholder from './pages/Placeholder'
 import Recommendations from './pages/Recommendations'
 import Holdings from './pages/Holdings'
 import Transactions from './pages/Transactions'
 import Dashboard from './pages/Dashboard'
 import ClosedTrades from './pages/ClosedTrades'
+import Settings from './pages/Settings'
 
 export default function App() {
   const { user, loading } = useAuth()
@@ -26,7 +26,7 @@ export default function App() {
         <Route path="holdings" element={<Holdings />} />
         <Route path="transactions" element={<Transactions />} />
         <Route path="closed" element={<ClosedTrades />} />
-        <Route path="settings" element={<Placeholder title="Settings" phase="Phase 6" />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

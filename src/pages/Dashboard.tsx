@@ -158,7 +158,7 @@ export default function Dashboard() {
               <div className="text-xs text-slate-500">Cash / uninvested: {cashPct.toFixed(1)}%</div>
             </div>
           )}
-          <p className="mt-2 text-xs text-slate-400">Capital is a placeholder (₹10,00,000) until the Settings page arrives.</p>
+          <p className="mt-2 text-xs text-slate-400">Change your capital on the Settings page.</p>
         </section>
 
         <section className="card">
