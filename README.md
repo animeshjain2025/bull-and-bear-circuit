@@ -11,9 +11,10 @@ Supabase was dropped because supabase.com is blocked on the company network.
 ## Repository layout
 | Path | Purpose |
 |---|---|
-| `src/domain/` | Pure logic with Vitest tests: average-cost P&L, recommendation status, validation, CSV parser |
+| `src/domain/` | Pure logic with Vitest tests: average-cost P&L, trade preview/validation, recommendation status, alerts, CSV parser |
 | `src/lib/` | Firebase client (`firebase.ts`), auth context, Firestore data hooks (`api.ts`), formatting |
-| `src/pages/`, `src/components/` | UI (login, shell, Recommendations; other tabs are placeholders) |
+| `src/pages/`, `src/components/` | UI: Dashboard, Recommendations, Holdings, Transactions, Closed trades, Settings, login |
+| `public/` | PWA manifest and app icon (installable from the browser menu) |
 | `firestore.rules` | Security rules — each user can only read/write `users/{their uid}/…` |
 | `scripts/fetch-prices.mjs` | Fetches Yahoo Finance prices into Firestore (run by GitHub Actions only) |
 | `.github/workflows/` | `ci.yml` (verify), `deploy.yml` (Pages), `prices.yml` (on-demand price update) |
@@ -56,7 +57,14 @@ The four `VITE_…` values are public identifiers (safe in the browser); the **s
 - Recommendation levels are optional (the PM doesn't always give a range, stop loss or targets). CSV import needs a header row; a single `buy` price becomes a buy zone of exactly that price.
 - Prices come from Yahoo Finance (unofficial, ~15 min delayed). If a symbol has no price, use **Manual price** in the recommendation drawer.
 
+## Using the app
+- **Recommendations** — the PM's calls against current prices. Add one, or *Import CSV*. Open a row to see the price ladder, risk:reward and suggested quantity, record your decision, set a manual price, or *Record buy / Record sale*.
+- **Transactions** — the ledger of every buy and sell (add / edit / delete, filter, export CSV). A sale larger than the shares held on its date is blocked, and a buy that a later sale depends on can't be deleted.
+- **Holdings** — open positions at average cost (buy fees added to cost, sell fees deducted) with unrealized P&L, day change, status against the PM's stop/target, and allocation against the PM's %.
+- **Dashboard** — totals, *Needs attention* (stop hit/near, target reached/near, holding period ending, new buy-zone entries), allocation, top gainers/losers.
+- **Closed trades** — each sale with realized P&L, days held, win rate and a monthly chart.
+- **Settings** — investable capital, near-stop / near-target %, JSON backup, price token, sign out.
+- **On a phone** the tabs move to a bottom bar. To install: open the site in Chrome/Safari → menu → *Add to Home screen*.
+
 ## Status
-- Phase 1 (scaffold) — done. Backend migrated from Supabase to Firebase (Auth + Firestore).
-- Phase 3 (recommendations) — done: list with filters/search, status from price, add/edit/delete, CSV import, detail drawer (risk:reward, suggested qty, decision, manual price).
-- Next: Phase 4 trades & holdings, then Phase 5 alerts, Phase 6 dashboard/closed/settings (see DESIGN.md §8).
+All planned phases are built: scaffold, domain logic, recommendations, trades & holdings, alerts & dashboard, closed trades, settings, and mobile/PWA polish. Not in scope: tax reporting, corporate actions (splits/bonus — adjust trades by hand), broker-statement import. See DESIGN.md §8 for the original plan.

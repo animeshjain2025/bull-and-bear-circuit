@@ -2,12 +2,12 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 
 const NAV = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/recommendations', label: 'Recommendations' },
-  { to: '/holdings', label: 'Holdings' },
-  { to: '/transactions', label: 'Transactions' },
-  { to: '/closed', label: 'Closed' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/', label: 'Dashboard', short: 'Home', icon: '📊', end: true },
+  { to: '/recommendations', label: 'Recommendations', short: 'Recs', icon: '💡' },
+  { to: '/holdings', label: 'Holdings', short: 'Holdings', icon: '💼' },
+  { to: '/transactions', label: 'Transactions', short: 'Trades', icon: '🧾' },
+  { to: '/closed', label: 'Closed', short: 'Closed', icon: '✅' },
+  { to: '/settings', label: 'Settings', short: 'Settings', icon: '⚙️' },
 ]
 
 export default function Layout() {
@@ -15,8 +15,8 @@ export default function Layout() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 flex h-14 items-center gap-5 bg-brand px-4 text-white">
-        <div className="whitespace-nowrap font-bold">🐂🐻 Bull &amp; Bear Circuit</div>
-        <nav className="flex flex-1 gap-1 overflow-x-auto">
+        <div className="flex-1 whitespace-nowrap font-bold sm:flex-none">🐂🐻 Bull &amp; Bear Circuit</div>
+        <nav className="hidden flex-1 gap-1 overflow-x-auto sm:flex">
           {NAV.map((n) => (
             <NavLink
               key={n.to}
@@ -39,9 +39,24 @@ export default function Layout() {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl p-4 sm:p-6">
+      <main className="mx-auto max-w-7xl p-4 pb-24 sm:p-6 sm:pb-6">
         <Outlet />
       </main>
+      <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-slate-200 bg-white sm:hidden" aria-label="Main">
+        {NAV.map((n) => (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.end}
+            className={({ isActive }) =>
+              `flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${isActive ? 'text-brand' : 'text-slate-500'}`
+            }
+          >
+            <span className="text-lg leading-none">{n.icon}</span>
+            {n.short}
+          </NavLink>
+        ))}
+      </nav>
     </div>
   )
 }

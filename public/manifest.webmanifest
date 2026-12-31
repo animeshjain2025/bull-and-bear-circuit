@@ -1,0 +1,13 @@
+{
+  "name": "Bull & Bear Circuit",
+  "short_name": "Bull & Bear",
+  "description": "Track PM stock recommendations, your trades, holdings and P&L.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0b5d6b",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
