@@ -1,5 +1,5 @@
 // Firestore data layer (TanStack Query hooks). Everything a user owns lives under users/{uid}/…;
-// shared market prices live in prices/{symbol} and are written only by the scheduled GitHub Action.
+// shared market prices live in prices/{symbol} and are written only by the on-demand GitHub Action.
 // Security rules (firestore.rules) restrict each user to their own subtree.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -200,7 +200,7 @@ export function usePrices() {
 }
 
 /**
- * Prices are fetched by a scheduled GitHub Action (.github/workflows/prices.yml) into Firestore.
+ * Prices are fetched by an on-demand GitHub Action (.github/workflows/prices.yml) into Firestore.
  * "Refresh" simply re-reads the latest cached prices.
  */
 export function useRefreshPrices() {

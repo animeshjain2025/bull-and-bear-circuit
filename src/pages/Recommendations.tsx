@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   useClearManualPrice,
   useDeleteRecommendation,
@@ -21,8 +22,10 @@ import StatusPill from '../components/StatusPill'
 import RecForm from '../components/RecForm'
 import RecDetail from '../components/RecDetail'
 import CsvImport from '../components/CsvImport'
+import GithubTokenForm from '../components/GithubTokenForm'
+import { WORKFLOW_PAGE, getToken, triggerPriceUpdate } from '../lib/githubDispatch'
 
-type View = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'detail'; id: string } | { kind: 'csv' } | null
+type View = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'detail'; id: string } | { kind: 'csv' } | { kind: 'token' } | null
 type Filter = 'all' | 'pending' | 'buyzone' | 'held' | 'attention' | 'inactive'
 
 const FILTERS: [Filter, string][] = [
@@ -56,6 +59,8 @@ export default function Recommendations() {
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
+  const [updating, setUpdating] = useState(false)
+  const qc = useQueryClient()
 
   const recs = recsQ.data ?? []
   const prices = pricesQ.data ?? {}
@@ -65,6 +70,25 @@ export default function Recommendations() {
   const flash = (m: string) => {
     setNotice(m)
     window.setTimeout(() => setNotice(null), 4000)
+  }
+
+  // Starts the "Update prices" GitHub workflow, then re-reads Firestore a few times while it runs (~30-60 s).
+  async function updatePrices() {
+    if (!getToken()) {
+      setView({ kind: 'token' })
+      return
+    }
+    setUpdating(true)
+    const res = await triggerPriceUpdate()
+    if (!res.ok) {
+      setUpdating(false)
+      flash(res.message ?? 'Could not start the price update.')
+      if (res.needsToken) setView({ kind: 'token' })
+      return
+    }
+    flash('Price update started — new prices appear in about a minute.')
+    ;[25, 45, 70].forEach((sec) => window.setTimeout(() => void qc.invalidateQueries({ queryKey: ['prices'] }), sec * 1000))
+    window.setTimeout(() => setUpdating(false), 70_000)
   }
 
   const positions = useMemo(() => computePositions(txQ.data ?? []).positions, [txQ.data])
@@ -128,18 +152,23 @@ export default function Recommendations() {
         <button className="btn" onClick={() => setView({ kind: 'csv' })}>
           ⬆ Import CSV
         </button>
+        <button className="btn" disabled={updating || recs.length === 0} onClick={() => void updatePrices()}>
+          {updating ? 'Updating…' : '⟳ Update prices'}
+        </button>
         <button
           className="btn"
-          disabled={refresh.isPending || recs.length === 0}
-          onClick={() =>
-            refresh.mutate(recs.map((r) => ({ symbol: r.symbol, exchange: r.exchange })), {
-              onSuccess: (res) =>
-                flash(res.errors.length ? `Prices reloaded; no price for: ${res.errors.map((e) => e.symbol).join(', ')}` : 'Latest prices loaded'),
-            })
-          }
+          disabled={refresh.isPending}
+          title="Re-read the latest prices already saved (does not fetch new ones)"
+          onClick={() => refresh.mutate([], { onSuccess: () => flash('Latest saved prices loaded') })}
         >
-          {refresh.isPending ? 'Loading…' : '⟳ Reload prices'}
+          {refresh.isPending ? 'Loading…' : 'Reload'}
         </button>
+        <button className="text-xs text-slate-400 underline" onClick={() => setView({ kind: 'token' })}>
+          {getToken() ? 'GitHub token' : 'Set up Update prices'}
+        </button>
+        <a className="text-xs text-slate-400 underline" href={WORKFLOW_PAGE} target="_blank" rel="noreferrer">
+          Run on GitHub
+        </a>
         <div className="flex-1" />
         <select className="input w-auto" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
           {FILTERS.map(([k, label]) => (
@@ -159,7 +188,7 @@ export default function Recommendations() {
       )}
       {latestAsOf && (
         <div className="mb-2 text-xs text-slate-400">
-          Prices as of {new Date(latestAsOf).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} (delayed ~15 min; updated by a scheduled job on weekdays during market hours)
+          Prices as of {new Date(latestAsOf).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} (delayed ~15 min; refreshed only when you click Update prices)
         </div>
       )}
 
@@ -261,6 +290,12 @@ export default function Recommendations() {
               )
             }
           />
+        </Modal>
+      )}
+
+      {view?.kind === 'token' && (
+        <Modal title="Set up Update prices" onClose={() => setView(null)}>
+          <GithubTokenForm onDone={() => setView(null)} />
         </Modal>
       )}
 

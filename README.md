@@ -16,7 +16,7 @@ Supabase was dropped because supabase.com is blocked on the company network.
 | `src/pages/`, `src/components/` | UI (login, shell, Recommendations; other tabs are placeholders) |
 | `firestore.rules` | Security rules — each user can only read/write `users/{their uid}/…` |
 | `scripts/fetch-prices.mjs` | Fetches Yahoo Finance prices into Firestore (run by GitHub Actions only) |
-| `.github/workflows/` | `ci.yml` (verify), `deploy.yml` (Pages), `prices.yml` (scheduled price update) |
+| `.github/workflows/` | `ci.yml` (verify), `deploy.yml` (Pages), `prices.yml` (on-demand price update) |
 | `prototype/index.html` | Standalone clickable mock-up |
 
 ## One-time setup (all in the browser)
@@ -47,12 +47,11 @@ The four `VITE_…` values are public identifiers (safe in the browser); the **s
 ### 4. Deploy
 - Re-run **Actions → Deploy to GitHub Pages** (or push to `main`), then open the site and **create your account** on the login screen.
 - Optional hardening: once your account exists, Firebase → Authentication → Settings → **User actions** → disable "Enable create (sign-up)" so nobody else can register.
-- Run **Actions → Update prices → Run workflow** once to load prices; after that it runs every 15 min on weekdays during Indian market hours.
+- **Prices are updated on demand only** (no schedule). In the app click **⟳ Update prices** on the Recommendations tab. That button needs a one-time GitHub token: click *Set up Update prices* and follow the steps (fine-grained token, this repo only, *Actions: Read and write*; stored in your browser only). Without a token, run it manually under **Actions → Update prices → Run workflow** (there is a *Run on GitHub* link in the app), then click **Reload**.
 
 ## Workflow
 - Single-user internal app: commit and push directly to `main`. **CI runs on every push** (typecheck, Vitest, build); check the Actions tab.
 - `package-lock.json` can't be regenerated locally. When `package.json` changes, CI falls back to `npm install` and **commits the refreshed lockfile to `main`** — run `git pull` before your next push.
-- GitHub pauses scheduled workflows after 60 days without repo activity — re-enable under Actions if prices stop updating.
 - **Private data stays out of git** (the repo is public): `*.xlsx`, `*.csv` and `private/` are git-ignored. Import the PM's recommendations through the app's *Import CSV* screen — never commit them.
 - Recommendation levels are optional (the PM doesn't always give a range, stop loss or targets). CSV import needs a header row; a single `buy` price becomes a buy zone of exactly that price.
 - Prices come from Yahoo Finance (unofficial, ~15 min delayed). If a symbol has no price, use **Manual price** in the recommendation drawer.

@@ -15,12 +15,12 @@ Decisions confirmed with user: investor enters PM recs manually (+CSV import) ·
 |---|---|---|
 | Frontend | React + TypeScript + Vite, Tailwind CSS, Recharts, TanStack Query | Free, fast, responsive; PWA installable on phone |
 | Backend/DB/Auth | **Firebase** free Spark plan (Authentication + Firestore) — *replaced Supabase, which is blocked on the company network* | Per-user data under `users/{uid}/…`, isolated by Firestore security rules; email+password / Google login; P&L is computed client-side from the ledger |
-| Price feed | Yahoo Finance chart endpoint (`RELIANCE.NS`, `500325.BO`) fetched by a **scheduled GitHub Action** (every 15 min in market hours) and written to Firestore `prices/{symbol}`; app reads it and supports manual override | Free; no Cloud Functions needed (Blaze plan is paid); avoids browser CORS; unofficial & ~15 min delayed → "as of" timestamp |
+| Price feed | Yahoo Finance chart endpoint (`RELIANCE.NS`, `500325.BO`) fetched by an **on-demand GitHub Action** (started from the app's Update prices button; no schedule) and written to Firestore `prices/{symbol}`; app reads it and supports manual override | Free; no Cloud Functions needed (Blaze plan is paid); avoids browser CORS; unofficial & ~15 min delayed → "as of" timestamp |
 | Hosting | **GitHub Pages** (free) | Static SPA (HashRouter, no server rewrites needed) |
 | CI/CD | **GitHub Actions** (free) — typecheck, test, build; deploy to Pages on merge to main | **Node cannot be installed locally (company restriction)** — all build/test runs on GitHub; deploy runs on every push to main (single-user internal app; no feature branches) |
 | Tests | Vitest (P&L math) in CI; Playwright (e2e) later in CI | Free; nothing runs locally except the no-tooling `prototype/index.html` |
 
-Risk: Yahoo endpoint is unofficial (mitigated by manual price entry); GitHub pauses scheduled workflows after 60 days of repo inactivity (re-enable in Actions).
+Risk: Yahoo endpoint is unofficial (mitigated by manual price entry); prices only refresh when the user clicks Update prices.
 
 ## 3. Data Model (Postgres)
 - **recommendations**: id, user_id, symbol, exchange(NSE/BSE), company_name, rec_date, buy_low, buy_high, stop_loss, target_low, target_high, holding_period_days (or text "6–12 months"), allocation_pct, rationale, status(`watching|buy_zone|bought|closed|stop_hit|target_hit|expired|dismissed`), investor_decision(`pending|taken|skipped`), notes
