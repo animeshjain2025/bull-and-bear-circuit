@@ -1,0 +1,5 @@
+# Minimal Supabase project config (used only by the GitHub "Supabase deploy" workflow).
+project_id = "bull-and-bear-circuit"
+
+[functions.prices]
+verify_jwt = true

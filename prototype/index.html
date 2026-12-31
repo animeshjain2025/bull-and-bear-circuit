@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bull & Bear Circuit — Clickable Prototype</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#16202a;--mute:#66758a;--line:#e3e8ee;--brand:#0b5d6b;--brand2:#0e7c8c;--pos:#0a8f55;--neg:#d12f3f;--warn:#c77700;--info:#2a5bd7;--posbg:#e5f6ee;--negbg:#fdeaec;--warnbg:#fff3df;--infobg:#e8eefc;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer}
+.proto{background:#1b2a3a;color:#cfe3f5;font-size:12px;padding:6px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.proto b{color:#fff}.proto button{background:#2b4258;color:#fff;border:0;border-radius:6px;padding:3px 9px;font-size:12px}
+header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:0 20px;height:54px}
+.logo{font-weight:700;font-size:16px;white-space:nowrap}
+nav{display:flex;gap:2px;flex:1;overflow-x:auto}
+nav a{color:#cdeaf0;padding:16px 12px;cursor:pointer;white-space:nowrap;border-bottom:3px solid transparent;font-weight:500}
+nav a:hover{color:#fff}nav a.on{color:#fff;border-color:#fff}
+nav a i{font-style:normal;display:none}
+.hdr-r{display:flex;align-items:center;gap:10px;font-size:12px;color:#cdeaf0;white-space:nowrap}
+.hdr-r button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:6px;padding:6px 10px}
+main{max-width:1280px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--mute);margin:0 0 16px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar .grow{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(5,1fr);margin-bottom:14px}
+.two{grid-template-columns:3fr 2fr;margin-bottom:14px}
+.kpi .l{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:22px;font-weight:700;margin-top:4px}.kpi .s{font-size:12px;margin-top:2px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.warn{color:var(--warn)}.info{color:var(--info)}.mute{color:var(--mute)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:500;color:var(--ink)}
+.btn:hover{background:#f0f4f7}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}.btn.p:hover{background:var(--brand2)}
+.btn.d{color:var(--neg);border-color:#f1c3c8}.btn.sm{padding:3px 9px;font-size:12px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;border:1px solid #cdd5de;border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink);max-width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #9fd3dc;border-color:var(--brand2)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #eef1f5;white-space:nowrap}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:#f7fafc}
+.tbl .r{text-align:right}.tbl tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+.scroll{overflow-x:auto}
+.sym{font-weight:700}.sym small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}
+.pill.pos{background:var(--posbg)}.pill.neg{background:var(--negbg)}.pill.warn{background:var(--warnbg)}.pill.info{background:var(--infobg)}.pill.mute{background:#eef1f5}
+.alert{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef1f5}
+.alert:last-child{border:0}.alert .at{flex:1}.alert .ic{font-size:18px}
+.ladder{position:relative;height:34px;margin:22px 0 26px}
+.ladder .track{position:absolute;left:0;right:0;top:15px;height:4px;background:#e4e9ef;border-radius:2px}
+.ladder .seg{position:absolute;top:11px;height:12px;border-radius:3px;opacity:.85}
+.ladder .mk{position:absolute;top:6px;width:2px;height:22px;background:var(--neg)}
+.ladder .dot{position:absolute;top:10px;width:14px;height:14px;margin-left:-7px;background:var(--ink);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px var(--ink)}
+.ladder .lb{position:absolute;top:26px;font-size:10px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}
+.ladder .lt{position:absolute;top:-6px;font-size:10px;font-weight:600;transform:translateX(-50%);white-space:nowrap}
+.mini{width:100px;height:28px;display:block}
+.mini .ladder{margin:8px 0;height:20px}
+.alloc{display:grid;grid-template-columns:78px 1fr 90px;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.abar{height:10px;background:#e9eef3;border-radius:5px;position:relative;overflow:hidden}
+.abar i{position:absolute;left:0;top:0;bottom:0;background:var(--brand2);border-radius:5px}
+.abar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e8a317}
+#ov{position:fixed;inset:0;background:rgba(15,25,35,.5);display:none;z-index:50;align-items:center;justify-content:center;padding:16px}
+#ov.on{display:flex}#ov.drawer{justify-content:flex-end;padding:0;align-items:stretch}
+.modal{background:#fff;border-radius:14px;width:560px;max-width:100%;max-height:92vh;overflow:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#ov.drawer .modal{border-radius:0;height:100%;max-height:none;width:640px}
+.modal h2{font-size:18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.x{background:none;border:0;font-size:22px;color:var(--mute)}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frm label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);font-weight:600}
+.frm label input,.frm label select,.frm label textarea{font-weight:400;color:var(--ink);font-size:14px}
+.frm .full{grid-column:1/-1}
+.seg2{display:flex;border:1px solid #cdd5de;border-radius:8px;overflow:hidden}
+.seg2 label{flex:1;flex-direction:row;justify-content:center;align-items:center;padding:7px;cursor:pointer;color:var(--ink);gap:6px}
+.seg2 input{display:none}.seg2 label:has(input:checked){background:var(--brand);color:#fff}
+.seg2 label.sell:has(input:checked){background:var(--neg)}
+.prev{background:#f5f8fa;border:1px dashed #c5d0db;border-radius:10px;padding:12px;font-size:13px}
+.prev div{margin:3px 0}
+.err{background:var(--negbg);color:var(--neg);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.stats div{background:#f5f8fa;border-radius:10px;padding:10px}.stats b{display:block;font-size:16px}.stats span{font-size:11px;color:var(--mute);text-transform:uppercase}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;gap:8px;align-items:center}
+.t{background:#1b2a3a;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:14px;align-items:center}
+.t button{background:none;border:0;color:#7fd6e3;font-weight:700}
+.empty{text-align:center;color:var(--mute);padding:30px}
+.fab{display:none}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:760px){
+ header{padding:0 12px}.hdr-r .hm{display:none}
+ nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:30;justify-content:space-around;padding:0}
+ nav a{color:var(--mute);flex:1;text-align:center;padding:8px 2px;font-size:10px;border-bottom:0;border-top:3px solid transparent}
+ nav a.on{color:var(--brand);border-top-color:var(--brand)}nav a i{display:block;font-size:18px}
+ main{padding:14px 12px 90px}.hide-m{display:none}
+ .fab{display:flex;position:fixed;right:16px;bottom:72px;width:52px;height:52px;border-radius:50%;background:var(--brand);color:#fff;border:0;font-size:28px;align-items:center;justify-content:center;z-index:31;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+ .frm{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="proto"><b>PROTOTYPE</b> Sample data only · stored in this browser · prices are simulated · "today" is fixed at 31 Dec 2026
+ <button onclick="A.reset()">Reset demo data</button></div>
+<header>
+ <div class="logo">🐂🐻 Bull &amp; Bear Circuit</div>
+ <nav id="nav"></nav>
+ <div class="hdr-r"><span id="asof" class="hm"></span><button onclick="A.refresh()">⟳ Refresh prices</button></div>
+</header>
+<main id="main"></main>
+<button class="fab" onclick="A.tradeForm()" aria-label="Record trade">+</button>
+<div id="ov" onclick="if(event.target===this)A.close()"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ---------- helpers ---------- */
+const TODAY='2026-12-31';
+const $=s=>document.querySelector(s);
+const fmt=(n,d=0)=>Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const inr=(n,d=0)=>(n<0?'-':'')+'₹'+fmt(Math.abs(n),d);
+const sgn=(n,d=0)=>(n>0?'+':n<0?'-':'')+'₹'+fmt(Math.abs(n),d);
+const pc=(n,d=1)=>(n>0?'+':'')+n.toFixed(d)+'%';
+const cl=n=>n>0.0001?'pos':n<-0.0001?'neg':'';
+const arrow=n=>n>0?'▲':n<0?'▼':'';
+const dstr=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const dshort=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+const addMonths=(d,m)=>{const x=new Date(d+'T00:00');x.setMonth(x.getMonth()+m);return x.toISOString().slice(0,10)};
+const daysBetween=(a,b)=>Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- seed data ---------- */
+const DICT={TCS:['Tata Consultancy Services',3910],INFY:['Infosys',1905],TATAMOTORS:['Tata Motors',812],ITC:['ITC Ltd',465],HDFCBANK:['HDFC Bank',1602],WIPRO:['Wipro',524],ZOMATO:['Zomato',186],RELIANCE:['Reliance Industries',1288],SBIN:['State Bank of India',812],LT:['Larsen & Toubro',3650],ICICIBANK:['ICICI Bank',1325],BHARTIARTL:['Bharti Airtel',1890]};
+const PREV={TCS:3894,INFY:1896,TATAMOTORS:818,ITC:463,HDFCBANK:1606,WIPRO:522,ZOMATO:190,RELIANCE:1281,SBIN:808,LT:3631,ICICIBANK:1318,BHARTIARTL:1881};
+function seed(){
+ const R=(id,symbol,date,buyLow,buyHigh,sl,tLow,tHigh,periodMonths,alloc,decision,rationale)=>({id,symbol,name:DICT[symbol][0],exch:'NSE',date,buyLow,buyHigh,sl,tLow,tHigh,periodMonths,alloc,decision,rationale});
+ const T=(id,symbol,type,qty,price,fees,date,notes='')=>({id,symbol,type,qty,price,fees,date,notes});
+ const prices={};Object.keys(DICT).forEach(s=>prices[s]={last:DICT[s][1],prev:PREV[s],source:'yahoo'});
+ return{
+  recs:[
+   R(1,'RELIANCE','2026-12-28',1240,1295,1180,1420,1480,12,8,'pending','Retail and new-energy investments maturing; telecom tariff hikes support cash flows. Entry near consolidation support.'),
+   R(2,'TCS','2026-12-12',3900,3950,3700,4300,4500,12,10,'taken','Strong deal pipeline, margin expansion, valuation attractive versus 5-year average PE.'),
+   R(3,'TATAMOTORS','2026-11-28',830,870,795,950,1000,6,8,'pending','JLR momentum and domestic EV share gains. Wait for a dip into the buy zone.'),
+   R(4,'INFY','2026-11-05',1700,1750,1620,1880,1950,9,15,'taken','Large-deal wins and improving guidance; AI services upside not priced in.'),
+   R(5,'HDFCBANK','2026-10-15',1620,1670,1500,1850,1950,12,10,'taken','Post-merger credit growth normalising; deposit mix improving.'),
+   R(6,'ITC','2026-10-06',440,455,420,520,540,3,6,'pending','Cigarette volume steady, FMCG margins improving, hotel demerger value.'),
+   R(7,'WIPRO','2026-08-05',470,490,440,520,550,6,6,'taken','Turnaround under new CEO; cheap relative to peers.'),
+   R(8,'ZOMATO','2026-08-28',200,215,180,260,290,6,5,'taken','Quick-commerce scale benefits; path to profitability.')
+  ],
+  tx:[
+   T(1,'WIPRO','BUY',50,480,20,'2026-08-10'),T(2,'ZOMATO','BUY',100,210,25,'2026-09-01'),
+   T(3,'HDFCBANK','BUY',40,1640,30,'2026-10-20'),T(4,'INFY','BUY',40,1715,30,'2026-11-10'),
+   T(5,'ZOMATO','SELL',100,188,25,'2026-11-15','Stop loss exit'),T(6,'INFY','BUY',20,1730,20,'2026-12-01'),
+   T(7,'WIPRO','SELL',50,520,40,'2026-12-02','Target reached'),T(8,'TCS','BUY',10,3920,25,'2026-12-14')
+  ],
+  prices,settings:{capital:1000000,nearSL:3,nearTgt:3},nid:100
+ };
+}
+const KEY='bbc-proto-v1';
+let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){return seed()}})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const nid=()=>S.nid++;
+let V={view:'dashboard',recStatus:'all',recQ:'',txSym:'all',txType:'all',asof:new Date()};
+
+/* ---------- domain (this mirrors the planned portfolio.ts) ---------- */
+function positions(txs){
+ const pos={},closed=[];
+ [...txs].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id).forEach(t=>{
+  const p=pos[t.symbol]||(pos[t.symbol]={symbol:t.symbol,qty:0,cost:0,realized:0,first:null,err:false});
+  if(t.type==='BUY'){if(p.qty===0)p.first=t.date;p.cost+=t.qty*t.price+t.fees;p.qty+=t.qty}
+  else{
+   if(t.qty>p.qty+1e-9){p.err=true;return}
+   const avg=p.cost/p.qty,pnl=t.qty*t.price-t.fees-avg*t.qty;
+   closed.push({id:t.id,symbol:t.symbol,buyDate:p.first,sellDate:t.date,qty:t.qty,avgBuy:avg,avgSell:t.price,pnl,pct:pnl/(avg*t.qty),days:daysBetween(p.first,t.date)});
+   p.cost-=avg*t.qty;p.qty-=t.qty;p.realized+=pnl;if(p.qty<1e-9){p.qty=0;p.cost=0}
+  }
+ });
+ Object.values(pos).forEach(p=>p.avg=p.qty?p.cost/p.qty:0);
+ return{pos,closed};
+}
+let H=positions(S.tx);
+const px=s=>S.prices[s]?.last??0;
+const recFor=s=>[...S.recs].filter(r=>r.symbol===s).sort((a,b)=>b.date.localeCompare(a.date))[0];
+const periodEnd=r=>addMonths(r.date,r.periodMonths);
+function status(r){
+ const P=H.pos[r.symbol],held=P&&P.qty>0,p=px(r.symbol);
+ const near=p<=r.sl*(1+S.settings.nearSL/100);
+ if(held){
+  if(p<=r.sl)return{k:'stop',l:'Stop loss hit',i:'🔴',c:'neg'};
+  if(p>=r.tLow)return{k:'target',l:'In target range',i:'🎯',c:'pos'};
+  if(near)return{k:'nearsl',l:'Near stop loss',i:'🟠',c:'warn'};
+  return{k:'bought',l:'Bought',i:'🔵',c:'info'};
+ }
+ if(P&&r.decision==='taken')return{k:'closed',l:'Closed',i:'⚫',c:'mute'};
+ if(r.decision==='skipped')return{k:'dismissed',l:'Skipped',i:'⚪',c:'mute'};
+ if(periodEnd(r)<TODAY)return{k:'expired',l:'Expired',i:'⌛',c:'mute'};
+ if(p<=r.sl)return{k:'belowsl',l:'Below stop loss',i:'🔴',c:'neg'};
+ if(p>=r.buyLow&&p<=r.buyHigh)return{k:'buyzone',l:'In buy zone',i:'🟢',c:'pos'};
+ if(near)return{k:'nearsl',l:'Near stop loss',i:'🟠',c:'warn'};
+ return{k:'watching',l:'Watching',i:'⚪',c:'mute'};
+}
+function holdings(){
+ return Object.values(H.pos).filter(p=>p.qty>0).map(p=>{
+  const pr=S.prices[p.symbol]||{last:p.avg,prev:p.avg},value=p.qty*pr.last,un=value-p.cost,rec=recFor(p.symbol);
+  return{...p,price:pr.last,value,unreal:un,unrealPct:un/p.cost,day:(pr.last-pr.prev)/pr.prev,dayAmt:(pr.last-pr.prev)*p.qty,rec,st:rec?status(rec):null,pctCap:p.cost/S.settings.capital*100};
+ }).sort((a,b)=>b.value-a.value);
+}
+function totals(){
+ const h=holdings(),inv=h.reduce((s,x)=>s+x.cost,0),val=h.reduce((s,x)=>s+x.value,0);
+ const real=Object.values(H.pos).reduce((s,p)=>s+p.realized,0),dayAmt=h.reduce((s,x)=>s+x.dayAmt,0);
+ return{h,inv,val,un:val-inv,unPct:inv?(val-inv)/inv*100:0,real,dayAmt,dayPct:val?dayAmt/(val-dayAmt)*100:0};
+}
+function alerts(){
+ const out=[];
+ S.recs.forEach(r=>{
+  const st=status(r),P=H.pos[r.symbol],held=P&&P.qty>0,p=px(r.symbol);
+  if(st.k==='buyzone'&&r.decision==='pending')out.push({pri:1,i:'🟢',sym:r.symbol,t:`entered <b>BUY ZONE</b> (${fmt(r.buyLow)}–${fmt(r.buyHigh)})`,p,acts:[['Record buy',`A.tradeForm(null,'BUY','${r.symbol}')`,1],['Skip',`A.decide(${r.id},'skipped')`]]});
+  if(held&&st.k==='stop')out.push({pri:0,i:'🔴',sym:r.symbol,t:`hit <b>STOP LOSS</b> ${fmt(r.sl)}`,p,acts:[['Record sell',`A.tradeForm(null,'SELL','${r.symbol}')`,1]]});
+  else if(st.k==='nearsl')out.push({pri:2,i:'🟠',sym:r.symbol,t:`is ${((p/r.sl-1)*100).toFixed(1)}% above <b>STOP LOSS</b> ${fmt(r.sl)}${held?'':' (not held)'}`,p,acts:[['View',`A.rec(${r.id})`]]});
+  if(held&&st.k==='target')out.push({pri:1,i:'🎯',sym:r.symbol,t:`reached <b>TARGET</b> (${fmt(r.tLow)}–${fmt(r.tHigh)})`,p,acts:[['Record sell',`A.tradeForm(null,'SELL','${r.symbol}')`,1]]});
+  const dl=daysBetween(TODAY,periodEnd(r));
+  if((held||r.decision==='pending')&&dl>=0&&dl<=30&&r.decision!=='skipped')out.push({pri:3,i:'⏳',sym:r.symbol,t:`holding period ends in <b>${dl} days</b> (${dstr(periodEnd(r))})`,p,acts:[['Review',`A.rec(${r.id})`]]});
+ });
+ return out.sort((a,b)=>a.pri-b.pri);
+}
+
+/* ---------- UI atoms ---------- */
+const pill=(st)=>`<span class="pill ${st.c}">${st.i} ${st.l}</span>`;
+function ladder(r,mini){
+ const p=px(r.symbol),lo=Math.min(r.sl,p)*0.985,hi=Math.max(r.tHigh,p)*1.015,x=v=>((v-lo)/(hi-lo)*100).toFixed(2);
+ const lbl=mini?'':`<span class="lb" style="left:${x(r.sl)}%">SL ${fmt(r.sl)}</span><span class="lb" style="left:${(+x(r.buyLow)+ +x(r.buyHigh))/2}%">Buy ${fmt(r.buyLow)}–${fmt(r.buyHigh)}</span><span class="lb" style="left:${(+x(r.tLow)+ +x(r.tHigh))/2}%">Target ${fmt(r.tLow)}–${fmt(r.tHigh)}</span><span class="lt" style="left:${x(p)}%">CMP ${fmt(p)}</span>`;
+ return`<div class="ladder"><div class="track"></div><div class="seg" style="left:${x(r.buyLow)}%;width:${x(r.buyHigh)-x(r.buyLow)}%;background:#2fb67c"></div><div class="seg" style="left:${x(r.tLow)}%;width:${x(r.tHigh)-x(r.tLow)}%;background:#4f7be8"></div><div class="mk" style="left:${x(r.sl)}%"></div><div class="dot" style="left:${x(p)}%"></div>${lbl}</div>`;
+}
+function lineChart(vals,w=560,h=170){
+ const mn=Math.min(...vals)*0.98,mx=Math.max(...vals)*1.02,xs=i=>10+i*(w-20)/(vals.length-1),ys=v=>h-18-(v-mn)/(mx-mn)*(h-34);
+ const d=vals.map((v,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+ys(v).toFixed(1)).join(' ');
+ return`<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Portfolio value over time"><path d="${d} L${xs(vals.length-1)} ${h-10} L10 ${h-10}Z" fill="#0e7c8c" opacity=".1"/><path d="${d}" fill="none" stroke="#0b5d6b" stroke-width="2.5"/><circle cx="${xs(vals.length-1)}" cy="${ys(vals[vals.length-1])}" r="4" fill="#0b5d6b"/><text x="10" y="${h-1}" font-size="10" fill="#66758a">Jul</text><text x="${w-30}" y="${h-1}" font-size="10" fill="#66758a">Dec</text></svg>`;
+}
+function barChart(items,w=560,h=150){
+ if(!items.length)return'';
+ const mx=Math.max(...items.map(i=>Math.abs(i.v)),1),bw=Math.min(60,(w-20)/items.length-12),zero=h/2-6;
+ return`<svg viewBox="0 0 ${w} ${h}" width="100%">`+items.map((it,i)=>{const bh=Math.abs(it.v)/mx*(zero-18),x=20+i*((w-40)/items.length)+8;return`<rect x="${x}" y="${it.v>=0?zero-bh:zero}" width="${bw}" height="${Math.max(bh,1)}" rx="3" fill="${it.v>=0?'#0a8f55':'#d12f3f'}"/><text x="${x+bw/2}" y="${h-4}" font-size="10" text-anchor="middle" fill="#66758a">${it.l}</text><text x="${x+bw/2}" y="${it.v>=0?zero-bh-4:zero+bh+11}" font-size="10" text-anchor="middle" fill="#16202a">${sgn(it.v)}</text>`}).join('')+`<line x1="10" x2="${w-10}" y1="${zero}" y2="${zero}" stroke="#cdd5de"/></svg>`;
+}
+
+/* ---------- views ---------- */
+const VIEWS={
+ dashboard(){
+  const t=totals(),al=alerts(),pend=S.recs.filter(r=>r.decision==='pending'&&!(H.pos[r.symbol]?.qty>0)&&status(r).k!=='expired').length;
+  const series=Array.from({length:14},(_,i)=>i===13?t.val:t.val*(0.8+0.2*i/13+0.025*Math.sin(i*1.9)));
+  const cash=S.settings.capital-t.inv;
+  const movers=[...t.h].sort((a,b)=>b.unrealPct-a.unrealPct);
+  return`<h1>Dashboard</h1><p class="sub">Your PM's recommendations and your portfolio at a glance.</p>
+  <div class="grid kpis">
+   <div class="card kpi"><div class="l">Invested</div><div class="v">${inr(t.inv)}</div><div class="s mute">${t.h.length} holdings</div></div>
+   <div class="card kpi"><div class="l">Current value</div><div class="v">${inr(t.val)}</div><div class="s mute">as of ${V.asof.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} IST</div></div>
+   <div class="card kpi"><div class="l">Unrealized P&amp;L</div><div class="v ${cl(t.un)}">${sgn(t.un)}</div><div class="s ${cl(t.un)}">${arrow(t.un)} ${pc(t.unPct)}</div></div>
+   <div class="card kpi"><div class="l">Realized P&amp;L</div><div class="v ${cl(t.real)}">${sgn(t.real)}</div><div class="s mute">${H.closed.length} closed sells</div></div>
+   <div class="card kpi"><div class="l">Today</div><div class="v ${cl(t.dayAmt)}">${sgn(t.dayAmt)}</div><div class="s ${cl(t.dayAmt)}">${arrow(t.dayAmt)} ${pc(t.dayPct,2)}</div></div>
+  </div>
+  <div class="grid two">
+   <div class="card"><h2>Portfolio value over time <span class="mute" style="font-weight:400">(illustrative)</span></h2>${lineChart(series)}</div>
+   <div class="card"><h2>Allocation: actual vs PM</h2>
+    ${t.h.map(x=>`<div class="alloc"><span class="sym">${x.symbol}</span><div class="abar"><i style="width:${Math.min(100,x.pctCap/15*100*(15/Math.max(15,x.rec?.alloc||15)))}%"></i>${x.rec?`<u style="left:${Math.min(98,x.rec.alloc/15*100)}%" title="PM allocation"></u>`:''}</div><span>${x.pctCap.toFixed(1)}% / ${x.rec?x.rec.alloc+'%':'—'}</span></div>`).join('')||'<div class="empty">No holdings yet</div>'}
+    <div class="alloc"><span class="sym mute">Cash</span><div class="abar"><i style="width:${Math.max(0,cash/S.settings.capital*100)}%;background:#9aa8b8"></i></div><span>${(cash/S.settings.capital*100).toFixed(1)}%</span></div>
+    <div class="mute" style="font-size:11px">Bars scaled to 15% of capital · <span style="color:#e8a317">▮</span> PM allocation</div>
+   </div>
+  </div>
+  <div class="grid two">
+   <div class="card"><h2>Needs attention (${al.length})</h2>
+    ${al.map(a=>`<div class="alert"><span class="ic">${a.i}</span><div class="at"><b>${a.sym}</b> ₹${fmt(a.p)} ${a.t}</div>${a.acts.map(x=>`<button class="btn sm ${x[2]?'p':''}" onclick="${x[1]}">${x[0]}</button>`).join('')}</div>`).join('')||'<div class="empty">Nothing needs attention 🎉</div>'}
+   </div>
+   <div class="card"><h2>Top gainers / losers</h2>
+    ${movers.map(m=>`<div class="alert"><div class="at"><b>${m.symbol}</b></div><span class="${cl(m.unrealPct)}">${arrow(m.unrealPct)} ${pc(m.unrealPct*100)} · ${sgn(m.unreal)}</span></div>`).join('')||'<div class="empty">No holdings</div>'}
+    <div style="margin-top:10px"><a href="#" onclick="A.go('recs','pending');return false">${pend} recommendation${pend==1?'':'s'} pending your decision →</a></div>
+   </div>
+  </div>`;
+ },
+ recs(){
+  const f=V.recStatus,q=V.recQ.toLowerCase();
+  const list=[...S.recs].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>({r,st:status(r)})).filter(({r,st})=>{
+   if(q&&!(r.symbol+r.name).toLowerCase().includes(q))return false;
+   const held=H.pos[r.symbol]?.qty>0;
+   return f==='all'||(f==='pending'&&r.decision==='pending'&&!held&&st.k!=='expired')||(f==='buyzone'&&st.k==='buyzone')||(f==='held'&&held)||(f==='attention'&&['stop','target','nearsl','belowsl'].includes(st.k))||(f==='inactive'&&['closed','dismissed','expired'].includes(st.k));
+  });
+  return`<h1>Recommendations</h1><p class="sub">Tracking the PM's calls against live prices.</p>
+  <div class="bar"><button class="btn p" onclick="A.recForm()">+ Add recommendation</button><button class="btn" onclick="A.csvForm()">⬆ Import CSV</button><span class="grow"></span>
+   <select onchange="V.recStatus=this.value;A.render()">${[['all','All'],['pending','Pending decision'],['buyzone','In buy zone'],['held','Held'],['attention','Needs attention'],['inactive','Closed / skipped / expired']].map(o=>`<option value="${o[0]}" ${f===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+   <input placeholder="Search stock…" value="${esc(V.recQ)}" oninput="V.recQ=this.value;A.render(true)" id="rq"></div>
+  <div class="card scroll" style="padding:0"><table class="tbl"><thead><tr><th>Date</th><th>Stock</th><th class="r">CMP</th><th>Buy zone</th><th class="hide-m">Stop</th><th class="hide-m">Target</th><th class="hide-m r">Alloc</th><th class="hide-m">Period</th><th>Status</th><th class="hide-m">Position</th><th></th></tr></thead><tbody>
+  ${list.map(({r,st})=>{const pr=S.prices[r.symbol],held=H.pos[r.symbol]?.qty>0;return`<tr class="click" onclick="A.rec(${r.id})"><td>${dshort(r.date)}</td><td class="sym">${r.symbol}<small>${esc(r.name)}</small></td><td class="r">${fmt(pr.last,2)}<small class="${cl(pr.last-pr.prev)}" style="display:block">${pc((pr.last/pr.prev-1)*100,2)}</small></td><td>${fmt(r.buyLow)}–${fmt(r.buyHigh)}</td><td class="hide-m">${fmt(r.sl)}</td><td class="hide-m">${fmt(r.tLow)}–${fmt(r.tHigh)}</td><td class="hide-m r">${r.alloc}%</td><td class="hide-m">${r.periodMonths} mo</td><td>${pill(st)}</td><td class="hide-m" style="min-width:130px">${ladder(r,true)}</td><td>${held?`<button class="btn sm" onclick="event.stopPropagation();A.tradeForm(null,'SELL','${r.symbol}')">Sell</button>`:(st.k==='expired'||st.k==='dismissed'||st.k==='closed')?'':`<button class="btn sm p" onclick="event.stopPropagation();A.tradeForm(null,'BUY','${r.symbol}')">Buy</button>`}</td></tr>`}).join('')||`<tr><td colspan="11" class="empty">No recommendations match.</td></tr>`}
+  </tbody></table></div>`;
+ },
+ holdings(){
+  const t=totals();
+  return`<h1>Holdings</h1><p class="sub">Open positions, average cost and unrealized P&amp;L.</p>
+  <div class="bar"><button class="btn p" onclick="A.tradeForm()">+ Record trade</button></div>
+  <div class="card scroll" style="padding:0"><table class="tbl"><thead><tr><th>Stock</th><th class="r">Qty</th><th class="r">Avg cost</th><th class="r">CMP</th><th class="r hide-m">Invested</th><th class="r">Value</th><th class="r">Unrealized</th><th class="r hide-m">Day</th><th class="hide-m">vs PM plan</th><th class="r hide-m">Alloc</th></tr></thead><tbody>
+  ${t.h.map(x=>`<tr class="click" onclick="A.pos('${x.symbol}')"><td class="sym">${x.symbol}<small>${esc(DICT[x.symbol]?.[0]||'')}</small></td><td class="r">${fmt(x.qty)}</td><td class="r">${fmt(x.avg,2)}</td><td class="r">${fmt(x.price,2)}</td><td class="r hide-m">${fmt(x.cost)}</td><td class="r">${fmt(x.value)}</td><td class="r ${cl(x.unreal)}">${sgn(x.unreal)}<small style="display:block">${arrow(x.unreal)} ${pc(x.unrealPct*100)}</small></td><td class="r hide-m ${cl(x.day)}">${pc(x.day*100,2)}</td><td class="hide-m">${x.st?pill(x.st)+(x.rec?`<small class="mute" style="display:block">SL ${fmt(x.rec.sl)} · ${((x.price/x.rec.sl-1)*100).toFixed(1)}% away</small>`:''):'<span class="mute">No PM rec</span>'}</td><td class="r hide-m">${x.pctCap.toFixed(1)}%${x.rec?` / ${x.rec.alloc}%`:''}</td></tr>`).join('')||`<tr><td colspan="10" class="empty">No open positions. Record a buy to get started.</td></tr>`}
+  </tbody>${t.h.length?`<tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="r hide-m">${fmt(t.inv)}</td><td class="r">${fmt(t.val)}</td><td class="r ${cl(t.un)}">${sgn(t.un)}<small style="display:block">${arrow(t.un)} ${pc(t.unPct)}</small></td><td colspan="3"></td></tr></tfoot>`:''}</table></div>`;
+ },
+ tx(){
+  const syms=[...new Set(S.tx.map(t=>t.symbol))].sort();
+  const list=[...S.tx].filter(t=>(V.txSym==='all'||t.symbol===V.txSym)&&(V.txType==='all'||t.type===V.txType)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  return`<h1>Transactions</h1><p class="sub">The ledger — every buy and sell. Holdings and P&amp;L are recalculated from here.</p>
+  <div class="bar"><button class="btn p" onclick="A.tradeForm()">+ Add transaction</button><span class="grow"></span>
+   <select onchange="V.txSym=this.value;A.render()"><option value="all">All stocks</option>${syms.map(s=>`<option ${V.txSym===s?'selected':''}>${s}</option>`).join('')}</select>
+   <select onchange="V.txType=this.value;A.render()">${['all','BUY','SELL'].map(s=>`<option value="${s}" ${V.txType===s?'selected':''}>${s==='all'?'Buy & sell':s}</option>`).join('')}</select>
+   <button class="btn" onclick="A.exportCsv()">⬇ Export CSV</button></div>
+  <div class="card scroll" style="padding:0"><table class="tbl"><thead><tr><th>Date</th><th>Type</th><th>Stock</th><th class="r">Qty</th><th class="r">Price</th><th class="r hide-m">Fees</th><th class="r">Amount</th><th class="hide-m">PM rec</th><th class="hide-m">Notes</th><th></th></tr></thead><tbody>
+  ${list.map(t=>{const amt=t.qty*t.price+(t.type==='BUY'?t.fees:-t.fees);return`<tr><td>${dstr(t.date)}</td><td><span class="pill ${t.type==='BUY'?'pos':'neg'}">${t.type}</span></td><td class="sym">${t.symbol}</td><td class="r">${fmt(t.qty)}</td><td class="r">${fmt(t.price,2)}</td><td class="r hide-m">${fmt(t.fees,2)}</td><td class="r">${fmt(amt)}</td><td class="hide-m">${t.recId?'✔':'—'}</td><td class="hide-m mute">${esc(t.notes)}</td><td class="r"><button class="btn sm" onclick="A.tradeForm(${t.id})">✎ Edit</button> <button class="btn sm d" onclick="A.delTx(${t.id})">🗑</button></td></tr>`}).join('')||`<tr><td colspan="10" class="empty">No transactions.</td></tr>`}
+  </tbody></table></div>`;
+ },
+ closed(){
+  const rows=[...H.closed].sort((a,b)=>b.sellDate.localeCompare(a.sellDate)),tot=rows.reduce((s,r)=>s+r.pnl,0),wins=rows.filter(r=>r.pnl>0).length;
+  const by={};rows.forEach(r=>{const k=r.sellDate.slice(0,7);by[k]=(by[k]||0)+r.pnl});
+  const items=Object.keys(by).sort().map(k=>({l:new Date(k+'-01T00:00').toLocaleDateString('en-GB',{month:'short'}),v:by[k]}));
+  return`<h1>Closed trades</h1><p class="sub">Realized P&amp;L from your sells, using average cost.</p>
+  <div class="grid kpis" style="grid-template-columns:repeat(3,1fr)"><div class="card kpi"><div class="l">Realized total</div><div class="v ${cl(tot)}">${sgn(tot)}</div></div><div class="card kpi"><div class="l">Win rate</div><div class="v">${rows.length?Math.round(wins/rows.length*100):0}%</div><div class="s mute">${wins} of ${rows.length} sells</div></div><div class="card kpi"><div class="l">Avg holding</div><div class="v">${rows.length?Math.round(rows.reduce((s,r)=>s+r.days,0)/rows.length):0} d</div></div></div>
+  <div class="card" style="margin-bottom:14px"><h2>Realized P&amp;L by month</h2>${barChart(items)||'<div class="empty">No closed trades</div>'}</div>
+  <div class="card scroll" style="padding:0"><table class="tbl"><thead><tr><th>Stock</th><th>Bought</th><th>Sold</th><th class="r">Qty</th><th class="r">Avg buy</th><th class="r">Sell</th><th class="r">Realized</th><th class="r hide-m">Held</th><th class="hide-m">vs PM plan</th></tr></thead><tbody>
+  ${rows.map(r=>{const rec=recFor(r.symbol);let v='—';if(rec){v=r.avgSell>=rec.tLow?'<span class="pill pos">✅ Target hit</span>':r.avgSell<=rec.sl*1.01?'<span class="pill neg">❌ Stop loss</span>':'<span class="pill mute">Manual exit</span>'}return`<tr><td class="sym">${r.symbol}</td><td>${dshort(r.buyDate)}</td><td>${dshort(r.sellDate)}</td><td class="r">${fmt(r.qty)}</td><td class="r">${fmt(r.avgBuy,2)}</td><td class="r">${fmt(r.avgSell,2)}</td><td class="r ${cl(r.pnl)}">${sgn(r.pnl)}<small style="display:block">${arrow(r.pnl)} ${pc(r.pct*100)}</small></td><td class="r hide-m">${r.days}d</td><td class="hide-m">${v}</td></tr>`}).join('')||`<tr><td colspan="9" class="empty">No closed trades yet.</td></tr>`}
+  </tbody></table></div>`;
+ },
+ settings(){
+  const syms=[...new Set([...S.recs.map(r=>r.symbol),...Object.keys(H.pos)])].sort();
+  return`<h1>Settings</h1><p class="sub">Preferences, price sources and backup.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card frm" style="align-content:start"><h2 class="full">Portfolio</h2>
+   <label>Investable capital (₹)<input type="number" value="${S.settings.capital}" onchange="S.settings.capital=+this.value||1;A.save()"></label>
+   <label>Currency<select disabled><option>INR ₹</option></select></label>
+   <label>"Near stop loss" within (%)<input type="number" step="0.5" value="${S.settings.nearSL}" onchange="S.settings.nearSL=+this.value||0;A.save()"></label>
+   <label>"Near target" within (%)<input type="number" step="0.5" value="${S.settings.nearTgt}" onchange="S.settings.nearTgt=+this.value||0;A.save()"></label>
+   <label>Price refresh<select><option>Every 5 min</option><option>Every 15 min</option><option>Manual only</option></select></label>
+   <label>Default exchange<select><option>NSE</option><option>BSE</option></select></label>
+   <h2 class="full" style="margin-top:8px">Account &amp; backup</h2>
+   <div class="full mute">Production app: login via Supabase (email link / Google), data synced across devices. Prototype: browser storage only.</div>
+   <div class="full" style="display:flex;gap:8px"><button class="btn" onclick="A.exportJson()">⬇ Export JSON backup</button><button class="btn d" onclick="A.reset()">Reset demo data</button></div>
+  </div>
+  <div class="card"><h2>Prices &amp; manual override</h2><p class="mute" style="margin-top:-6px">Yahoo Finance is delayed ~15 min and unofficial. If it fails, type a price and it is marked <i>manual</i>.</p>
+   <table class="tbl"><thead><tr><th>Symbol</th><th>Source</th><th class="r">Last price</th></tr></thead><tbody>${syms.map(s=>`<tr><td class="sym">${s}</td><td><span class="pill ${S.prices[s].source==='manual'?'warn':'mute'}">${S.prices[s].source}</span></td><td class="r"><input type="number" step="0.05" style="width:100px;text-align:right" value="${S.prices[s].last}" onchange="A.setPrice('${s}',this.value)"></td></tr>`).join('')}</tbody></table></div>
+  </div>`;
+ }
+};
+const NAV=[['dashboard','Dashboard','📊'],['recs','Recommendations','💡'],['holdings','Holdings','💼'],['tx','Transactions','🧾'],['closed','Closed','✅'],['settings','Settings','⚙️']];
+
+/* ---------- actions ---------- */
+const A={
+ save,
+ render(keepFocus){
+  H=positions(S.tx);
+  $('#nav').innerHTML=NAV.map(n=>`<a class="${V.view===n[0]?'on':''}" onclick="A.go('${n[0]}')"><i>${n[2]}</i>${n[1]}</a>`).join('');
+  $('#asof').textContent='Prices as of '+V.asof.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' IST';
+  const act=document.activeElement?.id,pos=document.activeElement?.selectionStart;
+  $('#main').innerHTML=VIEWS[V.view]();
+  if(keepFocus&&act){const e=document.getElementById(act);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(_){}}}
+ },
+ go(v,f){V.view=v;if(f)V.recStatus=f;else if(v==='recs'&&!f)V.recStatus='all';window.scrollTo(0,0);A.render()},
+ open(html,drawer){$('#modal').innerHTML=html;$('#ov').className='on'+(drawer?' drawer':'')},
+ close(){$('#ov').className=''},
+ toast(msg,undo){
+  const d=document.createElement('div');d.className='t';d.innerHTML=`<span>${msg}</span>`;
+  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();d.remove()};d.appendChild(b)}
+  $('#toast').appendChild(d);setTimeout(()=>d.remove(),undo?10000:3000);
+ },
+ reset(){if(!confirm('Reset all demo data?'))return;S=seed();save();A.close();A.render();A.toast('Demo data reset')},
+ refresh(){
+  Object.values(S.prices).forEach(p=>{if(p.source==='yahoo')p.last=Math.round(p.last*(1+(Math.random()-.5)*0.02)*20)/20});
+  V.asof=new Date();save();A.render();A.toast('Prices refreshed (simulated ±1% move)');
+ },
+ setPrice(s,v){S.prices[s].last=+v;S.prices[s].source='manual';save();A.render();A.toast(s+' price set manually')},
+ decide(id,d){const r=S.recs.find(x=>x.id===id);r.decision=d;save();A.close();A.render();A.toast(`${r.symbol} marked ${d}`)},
+
+ /* recommendation detail */
+ rec(id){
+  const r=S.recs.find(x=>x.id===id),st=status(r),p=px(r.symbol),pr=S.prices[r.symbol],P=H.pos[r.symbol],held=P&&P.qty>0;
+  const txs=S.tx.filter(t=>t.symbol===r.symbol).sort((a,b)=>a.date.localeCompare(b.date));
+  const mid=(r.buyLow+r.buyHigh)/2,risk=(mid-r.sl)/mid*100,r1=(r.tLow-mid)/mid*100,r2=(r.tHigh-mid)/mid*100,rr=(r1+r2)/2/risk;
+  const amt=S.settings.capital*r.alloc/100,sh=Math.floor(amt/r.buyHigh);
+  A.open(`<h2>${r.symbol} · ${r.exch}<button class="x" onclick="A.close()">×</button></h2>
+   <div class="mute" style="margin-top:-8px">${esc(r.name)} · Recommended ${dstr(r.date)}</div>
+   <div style="margin:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b style="font-size:20px">₹${fmt(p,2)}</b><span class="${cl(p-pr.prev)}">${pc((p/pr.prev-1)*100,2)}</span>${pill(st)}<span class="pill mute">${pr.source}</span></div>
+   ${ladder(r)}
+   <div class="stats"><div><span>Risk</span><b class="neg">${risk.toFixed(1)}%</b></div><div><span>Reward</span><b class="pos">${r1.toFixed(0)}–${r2.toFixed(0)}%</b></div><div><span>Risk : reward</span><b>1 : ${rr.toFixed(1)}</b></div>
+    <div><span>Holding period</span><b>${r.periodMonths} mo</b><small class="mute">ends ${dshort(periodEnd(r))}</small></div><div><span>Allocation</span><b>${r.alloc}% ≈ ${inr(amt)}</b></div><div><span>Suggested qty</span><b>${fmt(sh)} sh</b><small class="mute">at ${fmt(r.buyHigh)}</small></div></div>
+   <h2 style="font-size:14px">PM's rationale</h2><p style="margin-top:0">${esc(r.rationale)||'<span class="mute">—</span>'}</p>
+   <h2 style="font-size:14px">Your decision</h2>
+   <div class="seg2" style="max-width:340px">${['pending','taken','skipped'].map(d=>`<label><input type="radio" name="dec" ${r.decision===d?'checked':''} onchange="A.decide(${r.id},'${d}')">${d[0].toUpperCase()+d.slice(1)}</label>`).join('')}</div>
+   <h2 style="font-size:14px;margin-top:16px">Linked trades</h2>
+   ${txs.length?`<table class="tbl"><tbody>${txs.map(t=>`<tr><td>${dshort(t.date)}</td><td><span class="pill ${t.type==='BUY'?'pos':'neg'}">${t.type}</span></td><td class="r">${t.qty} @ ${fmt(t.price,2)}</td><td class="r"><button class="btn sm" onclick="A.tradeForm(${t.id})">✎</button></td></tr>`).join('')}</tbody></table>`:'<div class="mute">No trades yet.</div>'}
+   <div class="foot" style="justify-content:space-between"><span><button class="btn" onclick="A.recForm(${r.id})">✎ Edit</button> <button class="btn d" onclick="A.delRec(${r.id})">🗑 Delete</button></span>
+   <span>${held?`<button class="btn" onclick="A.tradeForm(null,'BUY','${r.symbol}')">Add buy</button> <button class="btn p" onclick="A.tradeForm(null,'SELL','${r.symbol}')">Record sell</button>`:`<button class="btn p" onclick="A.tradeForm(null,'BUY','${r.symbol}')">Record buy ▶</button>`}</span></div>`,true);
+ },
+ delRec(id){
+  const r=S.recs.find(x=>x.id===id),n=S.tx.filter(t=>t.symbol===r.symbol).length;
+  A.open(`<h2>Delete recommendation?<button class="x" onclick="A.close()">×</button></h2><p>Delete the ${r.symbol} recommendation from ${dstr(r.date)}? ${n?`Your ${n} recorded trade(s) for ${r.symbol} are <b>kept</b>.`:''}</p><div class="foot"><button class="btn" onclick="A.close()">Cancel</button><button class="btn d" onclick="A.doDelRec(${id})">Delete</button></div>`);
+ },
+ doDelRec(id){const r=S.recs.find(x=>x.id===id);S.recs=S.recs.filter(x=>x.id!==id);save();A.close();A.render();A.toast(r.symbol+' recommendation deleted',()=>{S.recs.push(r);save();A.render()})},
+
+ /* recommendation form */
+ recForm(id){
+  const r=id?S.recs.find(x=>x.id===id):{symbol:'',date:TODAY,periodMonths:12,exch:'NSE'};
+  A.open(`<h2>${id?'Edit':'Add'} recommendation<button class="x" onclick="A.close()">×</button></h2>
+  <form id="rf" class="frm" onsubmit="return A.saveRec(event,${id||0})" oninput="A.recCheck()">
+   <label>Symbol*<input name="symbol" list="syms" value="${r.symbol||''}" required style="text-transform:uppercase" onchange="A.recName()"><datalist id="syms">${Object.keys(DICT).map(s=>`<option value="${s}">${DICT[s][0]}</option>`).join('')}</datalist></label>
+   <label>Exchange<div class="seg2">${['NSE','BSE'].map(e=>`<label><input type="radio" name="exch" value="${e}" ${r.exch===e?'checked':''}>${e}</label>`).join('')}</div></label>
+   <label class="full">Company name<input name="name" value="${esc(r.name||'')}" placeholder="auto-filled for known symbols"></label>
+   <label>Recommendation date*<input type="date" name="date" value="${r.date}" required></label>
+   <label>Allocation %<input type="number" step="0.5" min="0" name="alloc" value="${r.alloc??''}"></label>
+   <label>Buy price – low*<input type="number" step="0.05" name="buyLow" value="${r.buyLow??''}" required></label>
+   <label>Buy price – high*<input type="number" step="0.05" name="buyHigh" value="${r.buyHigh??''}" required></label>
+   <label>Stop loss*<input type="number" step="0.05" name="sl" value="${r.sl??''}" required></label>
+   <label>Holding period (months)*<input type="number" min="1" name="periodMonths" value="${r.periodMonths}" required></label>
+   <label>Sell range – low*<input type="number" step="0.05" name="tLow" value="${r.tLow??''}" required></label>
+   <label>Sell range – high*<input type="number" step="0.05" name="tHigh" value="${r.tHigh??''}" required></label>
+   <label class="full">Rationale<textarea name="rationale" rows="3">${esc(r.rationale||'')}</textarea></label>
+   <label class="full" id="cmpRow" style="display:none">Current price (manual — symbol not in price feed)<input type="number" step="0.05" name="cmp"></label>
+   <div class="full err" id="rerr" style="display:none"></div>
+   <div class="full foot"><button type="button" class="btn" onclick="A.close()">Cancel</button><button class="btn p" id="rsave">Save</button></div>
+  </form>`);A.recCheck();
+ },
+ recName(){const f=$('#rf'),s=f.symbol.value.toUpperCase();if(DICT[s]&&!f.name.value)f.name.value=DICT[s][0]},
+ recCheck(){
+  const f=$('#rf');if(!f)return;const v=n=>parseFloat(f[n].value),s=f.symbol.value.toUpperCase();
+  $('#cmpRow').style.display=(s&&!S.prices[s])?'flex':'none';
+  const e=[];
+  if([v('sl'),v('buyLow'),v('buyHigh'),v('tLow'),v('tHigh')].every(x=>!isNaN(x))){
+   if(!(v('sl')<v('buyLow')))e.push('Stop loss must be below the buy range.');
+   if(v('buyLow')>v('buyHigh'))e.push('Buy low must not exceed buy high.');
+   if(!(v('buyHigh')<v('tLow')))e.push('Sell range must be above the buy range.');
+   if(v('tLow')>v('tHigh'))e.push('Sell low must not exceed sell high.');
+  }
+  const b=$('#rerr');b.style.display=e.length?'block':'none';b.innerHTML=e.map(x=>'⚠ '+x).join('<br>');$('#rsave').disabled=!!e.length;return!e.length;
+ },
+ saveRec(ev,id){
+  ev.preventDefault();if(!A.recCheck())return false;
+  const f=ev.target,v=n=>parseFloat(f[n].value),s=f.symbol.value.toUpperCase().trim();
+  if(!S.prices[s]){const c=v('cmp');if(!c){$('#rerr').style.display='block';$('#rerr').textContent='⚠ Enter a current price for this new symbol.';return false}S.prices[s]={last:c,prev:c,source:'manual'}}
+  const o={symbol:s,name:f.name.value||DICT[s]?.[0]||s,exch:f.exch.value,date:f.date.value,buyLow:v('buyLow'),buyHigh:v('buyHigh'),sl:v('sl'),tLow:v('tLow'),tHigh:v('tHigh'),periodMonths:v('periodMonths'),alloc:v('alloc')||0,rationale:f.rationale.value};
+  if(id){Object.assign(S.recs.find(x=>x.id===id),o)}else S.recs.push({id:nid(),decision:'pending',...o});
+  save();A.close();A.render();A.toast(`${s} recommendation ${id?'updated':'added'}`);return false;
+ },
+ csvForm(){
+  A.open(`<h2>Import recommendations (CSV)<button class="x" onclick="A.close()">×</button></h2>
+  <p class="mute" style="margin-top:0">Columns: symbol, date, buyLow, buyHigh, stopLoss, targetLow, targetHigh, months, alloc%, rationale</p>
+  <textarea id="csv" rows="6" style="width:100%;font-family:monospace;font-size:12px">SBIN,2026-12-30,790,820,740,900,950,9,6,Credit growth and improving asset quality
+LT,2026-12-30,3550,3650,3350,4100,4300,12,8,Order book at record high</textarea>
+  <div class="foot"><button class="btn" onclick="A.close()">Cancel</button><button class="btn p" onclick="A.doCsv()">Import</button></div>`);
+ },
+ doCsv(){
+  let n=0,bad=0;
+  $('#csv').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+   const c=l.split(','),[s,d,bl,bh,sl,tl,th,m,al]=[c[0]?.toUpperCase(),c[1],...c.slice(2,9).map(Number)];
+   if(!s||!DICT[s]&&!S.prices[s]&&true&&isNaN(bl)||!(sl<bl&&bl<=bh&&bh<tl&&tl<=th)){bad++;return}
+   if(!S.prices[s])S.prices[s]={last:bh,prev:bh,source:'manual'};
+   S.recs.push({id:nid(),symbol:s,name:DICT[s]?.[0]||s,exch:'NSE',date:d,buyLow:bl,buyHigh:bh,sl,tLow:tl,tHigh:th,periodMonths:m||12,alloc:al||0,decision:'pending',rationale:c.slice(9).join(',')});n++;
+  });
+  save();A.close();A.render();A.toast(`Imported ${n} recommendation(s)${bad?`, ${bad} rejected (invalid rows)`:''}`);
+ },
+
+ /* trade form */
+ tradeForm(id,type,sym){
+  const t=id?S.tx.find(x=>x.id===id):{type:type||'BUY',symbol:sym||'',qty:'',price:sym?px(sym):'',fees:0,date:TODAY,notes:''};
+  const all=[...new Set([...S.recs.map(r=>r.symbol),...Object.keys(H.pos)])].sort();
+  A.open(`<h2>${id?'Edit':'Record'} trade<button class="x" onclick="A.close()">×</button></h2>
+  <form id="tf" class="frm" onsubmit="return A.saveTx(event,${id||0})" oninput="A.tradePrev()" onchange="A.tradePrev(event)">
+   <label>Type<div class="seg2"><label><input type="radio" name="type" value="BUY" ${t.type==='BUY'?'checked':''}>BUY</label><label class="sell"><input type="radio" name="type" value="SELL" ${t.type==='SELL'?'checked':''}>SELL</label></div></label>
+   <label>Stock*<input name="symbol" list="tsyms" value="${t.symbol}" required style="text-transform:uppercase"><datalist id="tsyms">${all.map(s=>`<option value="${s}">`).join('')}</datalist></label>
+   <label class="full">Linked PM recommendation<select name="recId"></select></label>
+   <label>Quantity*<input type="number" min="1" step="1" name="qty" value="${t.qty}" required></label>
+   <label>Price per share*<input type="number" min="0.05" step="0.05" name="price" value="${t.price}" required></label>
+   <label>Fees / brokerage (₹)<input type="number" min="0" step="0.01" name="fees" value="${t.fees}"></label>
+   <label>Trade date*<input type="date" name="date" value="${t.date}" required></label>
+   <label class="full">Notes<input name="notes" value="${esc(t.notes)}"></label>
+   <div class="full prev" id="tprev"></div>
+   <div class="full foot"><button type="button" class="btn" onclick="A.close()">Cancel</button><button class="btn p" id="tsave">Save</button></div>
+  </form>`);
+  A._recSel(t.recId||(null));A.tradePrev();
+ },
+ _recSel(selId){
+  const f=$('#tf'),s=f.symbol.value.toUpperCase(),rs=S.recs.filter(r=>r.symbol===s).sort((a,b)=>b.date.localeCompare(a.date));
+  f.recId.innerHTML=`<option value="">— none (own idea) —</option>`+rs.map(r=>`<option value="${r.id}">${r.symbol} · ${dstr(r.date)} · buy ${fmt(r.buyLow)}–${fmt(r.buyHigh)}</option>`).join('');
+  f.recId.value=selId??(rs[0]?.id||'');
+ },
+ _lastSym:'',
+ tradePrev(ev){
+  const f=$('#tf');if(!f)return;
+  const s=f.symbol.value.toUpperCase().trim();
+  if(ev&&ev.target.name==='symbol'){A._recSel(null);if(S.prices[s]&&!f.price.value)f.price.value=px(s)}
+  const type=f.type.value,q=parseFloat(f.qty.value),p=parseFloat(f.price.value),fe=parseFloat(f.fees.value)||0,date=f.date.value,editId=+(f.getAttribute('onsubmit').match(/,(\d+)\)/)||[])[1]||0;
+  const errs=[],ok=s&&q>0&&p>0&&date;
+  if(date>TODAY)errs.push('Trade date is in the future.');
+  if(s&&!S.prices[s]&&type==='BUY'&&!DICT[s]&&!S.recs.some(r=>r.symbol===s))errs.push('Unknown symbol — add a PM recommendation first so a price is tracked.');
+  let html='<span class="mute">Fill in quantity and price to see a preview.</span>';
+  if(ok){
+   const base=S.tx.filter(x=>x.id!==editId),cand={id:9e9,symbol:s,type,qty:q,price:p,fees:fe,date,notes:''};
+   const before=positions(base).pos[s]||{qty:0,avg:0,realized:0,cost:0},afterR=positions([...base,cand]),after=afterR.pos[s];
+   if(after.err){html='';errs.push(`Cannot sell ${q} — you would hold fewer shares on ${dstr(date)} (held: ${fmt(before.qty)}).`)}
+   else{
+    const amt=q*p+(type==='BUY'?fe:-fe);
+    html=`<div><b>${type==='BUY'?'Amount to pay':'Proceeds'}:</b> ${inr(amt,2)}</div>`;
+    if(type==='BUY'){
+     html+=`<div>New quantity <b>${fmt(after.qty)}</b> · new average cost <b>${inr(after.avg,2)}</b></div><div>Share of capital: <b>${(after.cost/S.settings.capital*100).toFixed(1)}%</b>`;
+     const rid=+f.recId.value,rec=S.recs.find(r=>r.id===rid);
+     if(rec){html+=` (PM suggests ${rec.alloc}%)</div><div>${p>=rec.buyLow&&p<=rec.buyHigh?'<span class="pos">✅ Price is inside the PM buy zone '+fmt(rec.buyLow)+'–'+fmt(rec.buyHigh)+'</span>':p<rec.buyLow?'<span class="warn">⚠ Below the PM buy zone ('+fmt(rec.buyLow)+'–'+fmt(rec.buyHigh)+') — check price is correct</span>':'<span class="warn">⚠ Above the PM buy zone ('+fmt(rec.buyLow)+'–'+fmt(rec.buyHigh)+') — chasing the price</span>'}</div>`}else html+='</div>';
+    }else{
+     const pnl=after.realized-before.realized;
+     html+=`<div>Average cost <b>${inr(before.avg,2)}</b> · remaining qty <b>${fmt(after.qty)}</b></div><div>Realized P&amp;L: <b class="${cl(pnl)}">${sgn(pnl)} (${pc(pnl/(before.avg*q)*100)})</b></div>`;
+    }
+   }
+  }
+  $('#tprev').innerHTML=html+errs.map(e=>`<div class="err">⚠ ${e}</div>`).join('');
+  $('#tsave').disabled=!ok||errs.length>0;
+ },
+ saveTx(ev,id){
+  ev.preventDefault();const f=ev.target;A.tradePrev();if($('#tsave').disabled)return false;
+  const s=f.symbol.value.toUpperCase().trim();
+  if(!S.prices[s]){const r=DICT[s];S.prices[s]={last:r?r[1]:+f.price.value,prev:r?PREV[s]:+f.price.value,source:r?'yahoo':'manual'}}
+  const o={symbol:s,type:f.type.value,qty:+f.qty.value,price:+f.price.value,fees:+f.fees.value||0,date:f.date.value,notes:f.notes.value,recId:f.recId.value?+f.recId.value:null};
+  if(id)Object.assign(S.tx.find(x=>x.id===id),o);else S.tx.push({id:nid(),...o});
+  if(o.type==='BUY'&&o.recId){const r=S.recs.find(x=>x.id===o.recId);if(r)r.decision='taken'}
+  save();A.close();A.render();A.toast(`${o.type} ${o.qty} ${s} @ ${fmt(o.price,2)} ${id?'updated':'saved'} — holdings recalculated`);return false;
+ },
+ delTx(id){
+  const t=S.tx.find(x=>x.id===id),after=positions(S.tx.filter(x=>x.id!==id)),bad=Object.values(after.pos).some(p=>p.err);
+  A.open(`<h2>Delete transaction?<button class="x" onclick="A.close()">×</button></h2><p>Delete <b>${t.type} ${t.symbol} ${t.qty} @ ${fmt(t.price,2)}</b> on ${dstr(t.date)}? Holdings and P&amp;L will be recalculated.</p>${bad?'<div class="err">⚠ This would leave a later SELL without enough shares. Delete or edit that sell first.</div>':''}<div class="foot"><button class="btn" onclick="A.close()">Cancel</button><button class="btn d" ${bad?'disabled':''} onclick="A.doDelTx(${id})">Delete</button></div>`);
+ },
+ doDelTx(id){const t=S.tx.find(x=>x.id===id);S.tx=S.tx.filter(x=>x.id!==id);save();A.close();A.render();A.toast('Transaction deleted',()=>{S.tx.push(t);save();A.render()})},
+
+ /* position detail */
+ pos(sym){
+  const x=holdings().find(h=>h.symbol===sym),txs=S.tx.filter(t=>t.symbol===sym).sort((a,b)=>a.date.localeCompare(b.date)),rec=recFor(sym);
+  A.open(`<h2>${sym} position<button class="x" onclick="A.close()">×</button></h2>
+  <div class="stats"><div><span>Quantity</span><b>${fmt(x.qty)}</b></div><div><span>Avg cost</span><b>${inr(x.avg,2)}</b></div><div><span>CMP</span><b>${inr(x.price,2)}</b></div>
+  <div><span>Invested</span><b>${inr(x.cost)}</b></div><div><span>Value</span><b>${inr(x.value)}</b></div><div><span>Unrealized</span><b class="${cl(x.unreal)}">${sgn(x.unreal)} (${pc(x.unrealPct*100)})</b></div></div>
+  ${rec?ladder(rec):''}
+  <p class="mute" style="margin:4px 0 12px">Average cost = (Σ qty × price + fees) ÷ qty held${x.realized?` · Realized so far on this stock: <b class="${cl(x.realized)}">${sgn(x.realized)}</b>`:''}</p>
+  <table class="tbl"><thead><tr><th>Date</th><th>Type</th><th class="r">Qty</th><th class="r">Price</th><th></th></tr></thead><tbody>${txs.map(t=>`<tr><td>${dshort(t.date)}</td><td><span class="pill ${t.type==='BUY'?'pos':'neg'}">${t.type}</span></td><td class="r">${t.qty}</td><td class="r">${fmt(t.price,2)}</td><td class="r"><button class="btn sm" onclick="A.tradeForm(${t.id})">✎</button> <button class="btn sm d" onclick="A.delTx(${t.id})">🗑</button></td></tr>`).join('')}</tbody></table>
+  <div class="foot">${rec?`<button class="btn" onclick="A.rec(${rec.id})">View recommendation</button>`:''}<button class="btn" onclick="A.tradeForm(null,'BUY','${sym}')">Add buy</button><button class="btn p" onclick="A.tradeForm(null,'SELL','${sym}')">Sell</button></div>`,true);
+ },
+ download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()},
+ exportCsv(){A.download('transactions.csv','date,type,symbol,qty,price,fees,notes\n'+S.tx.map(t=>[t.date,t.type,t.symbol,t.qty,t.price,t.fees,'"'+t.notes+'"'].join(',')).join('\n'),'text/csv');A.toast('Transactions exported')},
+ exportJson(){A.download('bull-bear-backup.json',JSON.stringify(S,null,2),'application/json');A.toast('Backup exported')}
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')A.close()});
+A.render();
+</script>
+</body>
+</html>
