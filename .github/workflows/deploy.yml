@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Runs only when code lands on main (which needs the owner's explicit approval) or when triggered by hand.
+# Runs on every push to main (single-user internal app) or when triggered by hand.
 on:
   push:
     branches: [main]

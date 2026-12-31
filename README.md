@@ -19,7 +19,7 @@ React + TypeScript + Vite + Tailwind · Supabase (Postgres, Auth, RLS, Edge Func
 | `prototype/index.html` | Standalone clickable mock-up |
 
 ## One-time setup (all in the browser)
-1. **GitHub:** create an empty repository, push this code (feature branch first; `main` only with approval).
+1. **GitHub:** repository `animeshjain2025/bull-and-bear-circuit` (public). Push to `main`.
    Settings → Pages → *Source: GitHub Actions*.
 2. **Supabase:** create a free project at supabase.com.
    - Run `supabase/migrations/20261231000000_init.sql` in *SQL Editor* **or** use the manual workflow below.
@@ -29,10 +29,10 @@ React + TypeScript + Vite + Tailwind · Supabase (Postgres, Auth, RLS, Edge Func
    - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API; the anon key is public by design — RLS protects the data)
    - For `supabase-deploy.yml` only: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`
 4. Run **Actions → Supabase deploy (manual)** with `apply` to push migrations and the `prices` function.
-5. Merging to `main` (needs owner approval) triggers **Deploy to GitHub Pages**.
+5. Every push to `main` triggers **Deploy to GitHub Pages**.
 
 ## Workflow
-- Branch per feature (`feature/…`); open a PR; **CI must be green** (typecheck, Vitest, build).
+- Single-user internal app: commit and push directly to `main`. **CI runs on every push** (typecheck, Vitest, build); check the Actions tab after pushing.
 - `package-lock.json` can't be generated locally: CI uploads it as an artifact — download and commit it once for reproducible installs.
 - Never commit secrets; only the public anon key is used in the browser.
 

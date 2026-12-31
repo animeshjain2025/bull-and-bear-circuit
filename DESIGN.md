@@ -6,7 +6,7 @@ An investor receives stock recommendations from a Portfolio Manager (PM): symbol
 2. **Record the investor's actual trades** (add / edit / delete buy & sell: price, qty, date, fees, link to recommendation).
 3. **Monitor holdings and P&L** (unrealized, realized, vs. PM's targets/stop-loss, vs. suggested allocation).
 
-Project constraints (CLAUDE.md): **free tools only**; **ask permission before any change to Production/Main**. (Greenfield. No local Node/npm available — see CLAUDE.md; work is done via git + GitHub Actions + Supabase dashboard.)
+Project constraints (CLAUDE.md): **free tools only**; **work directly on main (rule relaxed by user: single-user internal app)**. (Greenfield. No local Node/npm available — see CLAUDE.md; work is done via git + GitHub Actions + Supabase dashboard.)
 
 Decisions confirmed with user: investor enters PM recs manually (+CSV import) · India NSE/BSE via Yahoo Finance · free cloud backend (sync + login). Single user (the investor).
 
@@ -17,7 +17,7 @@ Decisions confirmed with user: investor enters PM recs manually (+CSV import) ·
 | Backend/DB/Auth | **Supabase** free tier (Postgres + Auth + Row Level Security) | Relational data suits trades/P&L; RLS isolates user data; email/Google login |
 | Price feed | Yahoo Finance quote endpoint (`RELIANCE.NS`, `500325.BO`) called from a **Supabase Edge Function** (avoids browser CORS; caches 5 min; falls back to manual price) | Free; unofficial & ~15 min delayed → show "as of" timestamp + manual override |
 | Hosting | **GitHub Pages** (free) | Static SPA (HashRouter, no server rewrites needed) |
-| CI/CD | **GitHub Actions** (free) — typecheck, test, build; deploy to Pages on merge to main | **Node cannot be installed locally (company restriction)** — all build/test runs on GitHub; deploy only after user approves merge to main |
+| CI/CD | **GitHub Actions** (free) — typecheck, test, build; deploy to Pages on merge to main | **Node cannot be installed locally (company restriction)** — all build/test runs on GitHub; deploy runs on every push to main (single-user internal app; no feature branches) |
 | Tests | Vitest (P&L math) in CI; Playwright (e2e) later in CI | Free; nothing runs locally except the no-tooling `prototype/index.html` |
 
 Risk: Supabase free projects pause after ~1 week inactivity; Yahoo endpoint is unofficial → both mitigated by manual price entry and a keep-alive/ping note in README.
@@ -218,7 +218,7 @@ Sign-up/login (email magic link or Google) → Supabase session → RLS-scoped q
 5. **Prices & alerts** — Edge Function, cache, status auto-detection, Dashboard "Needs attention".
 6. **Dashboard, Closed Trades, Settings, export/import**, charts.
 7. **Polish** — responsive/PWA, empty states, error handling, README, GitHub Actions + Pages deploy.
-**Per CLAUDE.md: all work on feature branches; I will ask for your explicit permission before merging/deploying to main/production.**
+**Per CLAUDE.md (updated): single-user internal app — work and deploy directly from `main`; no feature branches.**
 
 ## 9. Verification
 - Unit tests: avg cost after multiple buys, partial sells, edit/delete replay, oversell rejection, status transitions, allocation math (hand-computed fixtures).

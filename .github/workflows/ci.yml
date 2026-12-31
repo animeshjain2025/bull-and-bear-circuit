@@ -3,7 +3,6 @@ name: CI
 # Node is not installed on the developer machine, so typecheck / tests / build all run here.
 on:
   push:
-    branches-ignore: [main]
   pull_request:
 
 jobs:
