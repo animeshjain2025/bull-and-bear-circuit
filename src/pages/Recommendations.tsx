@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   useClearManualPrice,
   useDeleteRecommendation,
@@ -63,21 +63,6 @@ export default function Recommendations() {
     setNotice(m)
     window.setTimeout(() => setNotice(null), 4000)
   }
-
-  // Ask the Edge Function for fresh prices once, when the recommendations first load.
-  const autoRefreshed = useRef(false)
-  const symbolsKey = useMemo(() => [...new Set(recs.map((r) => `${r.symbol}|${r.exchange}`))].sort().join(','), [recs])
-  useEffect(() => {
-    if (autoRefreshed.current || !symbolsKey) return
-    autoRefreshed.current = true
-    refresh.mutate(
-      symbolsKey.split(',').map((k) => {
-        const [symbol, exchange] = k.split('|')
-        return { symbol, exchange }
-      }),
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbolsKey])
 
   const positions = useMemo(() => computePositions(txQ.data ?? []).positions, [txQ.data])
 
@@ -146,11 +131,11 @@ export default function Recommendations() {
           onClick={() =>
             refresh.mutate(recs.map((r) => ({ symbol: r.symbol, exchange: r.exchange })), {
               onSuccess: (res) =>
-                flash(res.errors.length ? `Prices refreshed; no price for: ${res.errors.map((e) => e.symbol).join(', ')}` : 'Prices refreshed'),
+                flash(res.errors.length ? `Prices reloaded; no price for: ${res.errors.map((e) => e.symbol).join(', ')}` : 'Latest prices loaded'),
             })
           }
         >
-          {refresh.isPending ? 'Refreshing…' : '⟳ Refresh prices'}
+          {refresh.isPending ? 'Loading…' : '⟳ Reload prices'}
         </button>
         <div className="flex-1" />
         <select className="input w-auto" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
@@ -166,12 +151,12 @@ export default function Recommendations() {
       {notice && <div className="mb-3 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white">{notice}</div>}
       {refresh.isError && (
         <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          Live price feed unavailable ({err(refresh.error)}). Showing cached prices; you can set a manual price on any recommendation.
+          Could not load prices ({err(refresh.error)}). You can set a manual price on any recommendation.
         </div>
       )}
       {latestAsOf && (
         <div className="mb-2 text-xs text-slate-400">
-          Prices as of {new Date(latestAsOf).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} (delayed ~15 min)
+          Prices as of {new Date(latestAsOf).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} (delayed ~15 min; updated by a scheduled job on weekdays during market hours)
         </div>
       )}
 
@@ -179,7 +164,7 @@ export default function Recommendations() {
         <div className="card text-slate-500">Loading recommendations…</div>
       ) : recsQ.isError ? (
         <div className="card text-red-700">
-          Could not load recommendations: {err(recsQ.error)}. Make sure the database migration has been applied (see README).
+          Could not load recommendations: {err(recsQ.error)}. Check that Firestore is created and the security rules are published (see README).
         </div>
       ) : (
         <div className="card overflow-x-auto p-0">

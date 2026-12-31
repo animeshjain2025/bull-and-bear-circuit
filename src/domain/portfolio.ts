@@ -1,4 +1,4 @@
-// Pure portfolio maths — no React, no Supabase. Mirrors positions()/status() in prototype/index.html.
+// Pure portfolio maths — no React, no Firebase. Mirrors positions()/status() in prototype/index.html.
 // Cost method: average cost. Buy fees are added to cost; sell fees are deducted from proceeds.
 
 export type TxType = 'BUY' | 'SELL'

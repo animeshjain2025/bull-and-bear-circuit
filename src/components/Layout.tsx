@@ -11,7 +11,7 @@ const NAV = [
 ]
 
 export default function Layout() {
-  const { session, signOut } = useAuth()
+  const { user, signOut } = useAuth()
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 flex h-14 items-center gap-5 bg-brand px-4 text-white">
@@ -33,7 +33,7 @@ export default function Layout() {
           ))}
         </nav>
         <div className="hidden items-center gap-3 text-xs text-cyan-100 sm:flex">
-          <span>{session?.user.email}</span>
+          <span>{user?.email}</span>
           <button className="rounded-md bg-white/15 px-2.5 py-1.5 text-white hover:bg-white/25" onClick={() => void signOut()}>
             Sign out
           </button>

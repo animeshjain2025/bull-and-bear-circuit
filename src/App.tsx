@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { isSupabaseConfigured } from './lib/supabase'
+import { isFirebaseConfigured } from './lib/firebase'
 import { useAuth } from './lib/auth'
 import Layout from './components/Layout'
 import Login from './pages/Login'
@@ -8,11 +8,11 @@ import Placeholder from './pages/Placeholder'
 import Recommendations from './pages/Recommendations'
 
 export default function App() {
-  const { session, loading } = useAuth()
+  const { user, loading } = useAuth()
 
-  if (!isSupabaseConfigured) return <SetupNeeded />
+  if (!isFirebaseConfigured) return <SetupNeeded />
   if (loading) return <div className="p-10 text-center text-slate-500">Loading…</div>
-  if (!session) return <Login />
+  if (!user) return <Login />
 
   return (
     <Routes>

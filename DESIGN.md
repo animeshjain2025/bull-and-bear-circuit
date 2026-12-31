@@ -14,13 +14,13 @@ Decisions confirmed with user: investor enters PM recs manually (+CSV import) ·
 | Concern | Choice | Why |
 |---|---|---|
 | Frontend | React + TypeScript + Vite, Tailwind CSS, Recharts, TanStack Query | Free, fast, responsive; PWA installable on phone |
-| Backend/DB/Auth | **Supabase** free tier (Postgres + Auth + Row Level Security) | Relational data suits trades/P&L; RLS isolates user data; email/Google login |
-| Price feed | Yahoo Finance quote endpoint (`RELIANCE.NS`, `500325.BO`) called from a **Supabase Edge Function** (avoids browser CORS; caches 5 min; falls back to manual price) | Free; unofficial & ~15 min delayed → show "as of" timestamp + manual override |
+| Backend/DB/Auth | **Firebase** free Spark plan (Authentication + Firestore) — *replaced Supabase, which is blocked on the company network* | Per-user data under `users/{uid}/…`, isolated by Firestore security rules; email+password / Google login; P&L is computed client-side from the ledger |
+| Price feed | Yahoo Finance chart endpoint (`RELIANCE.NS`, `500325.BO`) fetched by a **scheduled GitHub Action** (every 15 min in market hours) and written to Firestore `prices/{symbol}`; app reads it and supports manual override | Free; no Cloud Functions needed (Blaze plan is paid); avoids browser CORS; unofficial & ~15 min delayed → "as of" timestamp |
 | Hosting | **GitHub Pages** (free) | Static SPA (HashRouter, no server rewrites needed) |
 | CI/CD | **GitHub Actions** (free) — typecheck, test, build; deploy to Pages on merge to main | **Node cannot be installed locally (company restriction)** — all build/test runs on GitHub; deploy runs on every push to main (single-user internal app; no feature branches) |
 | Tests | Vitest (P&L math) in CI; Playwright (e2e) later in CI | Free; nothing runs locally except the no-tooling `prototype/index.html` |
 
-Risk: Supabase free projects pause after ~1 week inactivity; Yahoo endpoint is unofficial → both mitigated by manual price entry and a keep-alive/ping note in README.
+Risk: Yahoo endpoint is unofficial (mitigated by manual price entry); GitHub pauses scheduled workflows after 60 days of repo inactivity (re-enable in Actions).
 
 ## 3. Data Model (Postgres)
 - **recommendations**: id, user_id, symbol, exchange(NSE/BSE), company_name, rec_date, buy_low, buy_high, stop_loss, target_low, target_high, holding_period_days (or text "6–12 months"), allocation_pct, rationale, status(`watching|buy_zone|bought|closed|stop_hit|target_hit|expired|dismissed`), investor_decision(`pending|taken|skipped`), notes
@@ -208,10 +208,10 @@ Add/Edit/Delete trade → validate (qty>0, price>0, no oversell when replaying l
 App open / every 5 min / manual ⟳ → client calls Edge Function with symbols from open recs + holdings → function fetches Yahoo (batched), writes `price_cache` → UI updates, shows "as of" time. On failure: show stale badge; user can type a manual price.
 
 ### 7.5 Auth & sync
-Sign-up/login (email magic link or Google) → Supabase session → RLS-scoped queries → same data on phone and laptop.
+Sign-up/login (email magic link or Google) → Firebase session → rules-scoped Firestore queries → same data on phone and laptop.
 
 ## 8. Implementation Phases (after approval)
-1. **Scaffold** — Vite+React+TS+Tailwind, Supabase project, schema/migrations + RLS, auth. (Init git repo; work on a feature branch.)
+1. **Scaffold** — Vite+React+TS+Tailwind, Firebase project, Firestore rules, auth. (Init git repo; work on a feature branch.)
 2. **Core domain** — pure `portfolio.ts` (avg cost, realized/unrealized, allocation, status rules) with Vitest tests.
 3. **Recommendations** — CRUD, validation, CSV import, list + detail drawer.
 4. **Transactions & Holdings** — trade modal with preview, ledger CRUD, holdings table, position detail.

@@ -2,41 +2,60 @@
 
 Track a Portfolio Manager's stock recommendations (buy zone, stop loss, sell range, holding period, allocation %, rationale), record your own trades, and monitor holdings and P&L. India (NSE/BSE, ₹). See [DESIGN.md](DESIGN.md) for the design, data model, wireframes and workflows.
 
-> **No local Node.js.** The developer machine cannot install Node (company restriction), so nothing is built locally. Code is edited as files, and **GitHub Actions** runs typecheck, tests and build. For a no-tooling look at the UI open [`prototype/index.html`](prototype/index.html) in a browser.
+> **No local Node.js.** The developer machine cannot install Node (company restriction), so nothing is built locally. Code is edited as files and pushed to `main`; **GitHub Actions** runs typecheck, tests and build, and deploys. For a no-tooling look at the UI open [`prototype/index.html`](prototype/index.html) in a browser.
 
-## Stack (all free tier)
-React + TypeScript + Vite + Tailwind · Supabase (Postgres, Auth, RLS, Edge Functions) · GitHub Pages · GitHub Actions.
+## Stack (all free)
+React + TypeScript + Vite + Tailwind · **Firebase** (Authentication + Firestore, free Spark plan) · GitHub Pages · GitHub Actions.
+Supabase was dropped because supabase.com is blocked on the company network.
 
 ## Repository layout
 | Path | Purpose |
 |---|---|
-| `src/domain/portfolio.ts` | Pure average-cost P&L and recommendation-status logic (+ `portfolio.test.ts`) |
-| `src/lib/` | Supabase client, auth context |
-| `src/pages/`, `src/components/` | UI (currently login + shell + placeholders) |
-| `supabase/migrations/` | SQL schema with Row Level Security |
-| `supabase/functions/prices/` | Edge Function fetching Yahoo Finance prices |
-| `.github/workflows/` | `ci.yml` (verify), `deploy.yml` (Pages), `supabase-deploy.yml` (manual DB/function deploy) |
+| `src/domain/` | Pure logic with Vitest tests: average-cost P&L, recommendation status, validation, CSV parser |
+| `src/lib/` | Firebase client (`firebase.ts`), auth context, Firestore data hooks (`api.ts`), formatting |
+| `src/pages/`, `src/components/` | UI (login, shell, Recommendations; other tabs are placeholders) |
+| `firestore.rules` | Security rules — each user can only read/write `users/{their uid}/…` |
+| `scripts/fetch-prices.mjs` | Fetches Yahoo Finance prices into Firestore (run by GitHub Actions only) |
+| `.github/workflows/` | `ci.yml` (verify), `deploy.yml` (Pages), `prices.yml` (scheduled price update) |
 | `prototype/index.html` | Standalone clickable mock-up |
 
 ## One-time setup (all in the browser)
-1. **GitHub:** repository `animeshjain2025/bull-and-bear-circuit` (public). Push to `main`.
-   Settings → Pages → *Source: GitHub Actions*.
-2. **Supabase:** create a free project at supabase.com.
-   - Run `supabase/migrations/20261231000000_init.sql` in *SQL Editor* **or** use the manual workflow below.
-   - Authentication → URL Configuration: set *Site URL* and add a *Redirect URL* of `https://<user>.github.io/<repo>/`.
-   - (Optional) Authentication → Providers → enable Google.
-3. **GitHub secrets** (Settings → Secrets and variables → Actions):
-   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (Supabase → Project Settings → API; the anon key is public by design — RLS protects the data)
-   - For `supabase-deploy.yml` only: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`
-4. Run **Actions → Supabase deploy (manual)** with `apply` to push migrations and the `prices` function.
-5. Every push to `main` triggers **Deploy to GitHub Pages**.
+
+### 1. GitHub
+- Repo: `animeshjain2025/bull-and-bear-circuit`. Settings → Pages → **Source: GitHub Actions**.
+- The app will be at `https://animeshjain2025.github.io/bull-and-bear-circuit/`.
+
+### 2. Firebase (console.firebase.google.com, free Spark plan — no credit card)
+1. **Add project** (turn Google Analytics off).
+2. **Build → Authentication → Get started** → enable **Email/Password** (and **Google** if you want it).
+   Then **Settings → Authorized domains → Add domain**: `animeshjain2025.github.io` (required, or sign-in fails with "unauthorized domain").
+3. **Build → Firestore Database → Create database** → *Production mode* → location `asia-south1 (Mumbai)` (cannot be changed later).
+4. Firestore → **Rules** tab → paste the contents of `firestore.rules` → **Publish**.
+5. **Project settings (gear) → General → Your apps → Web (`</>`)** → register an app (no hosting) → copy the `firebaseConfig` values.
+
+### 3. GitHub secrets (Settings → Secrets and variables → Actions → *Repository secrets*)
+| Secret | Value (from `firebaseConfig`) |
+|---|---|
+| `VITE_FIREBASE_API_KEY` | `apiKey` |
+| `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
+| `VITE_FIREBASE_APP_ID` | `appId` |
+| `FIREBASE_SERVICE_ACCOUNT` | *(only for live prices)* Firebase → Project settings → **Service accounts → Generate new private key** → paste the **entire JSON file contents** |
+
+The four `VITE_…` values are public identifiers (safe in the browser); the **service account JSON is a real secret** — only ever paste it into GitHub Secrets, never into chat, files or commits.
+
+### 4. Deploy
+- Re-run **Actions → Deploy to GitHub Pages** (or push to `main`), then open the site and **create your account** on the login screen.
+- Optional hardening: once your account exists, Firebase → Authentication → Settings → **User actions** → disable "Enable create (sign-up)" so nobody else can register.
+- Run **Actions → Update prices → Run workflow** once to load prices; after that it runs every 15 min on weekdays during Indian market hours.
 
 ## Workflow
-- Single-user internal app: commit and push directly to `main`. **CI runs on every push** (typecheck, Vitest, build); check the Actions tab after pushing.
-- `package-lock.json` is committed (generated once by CI). To change dependencies, edit `package.json` and let CI regenerate it via `npm install` — never hand-edit the lockfile.
-- Never commit secrets; only the public anon key is used in the browser.
+- Single-user internal app: commit and push directly to `main`. **CI runs on every push** (typecheck, Vitest, build); check the Actions tab.
+- `package-lock.json` can't be regenerated locally. When `package.json` changes, CI falls back to `npm install` and **commits the refreshed lockfile to `main`** — run `git pull` before your next push.
+- GitHub pauses scheduled workflows after 60 days without repo activity — re-enable under Actions if prices stop updating.
+- Prices come from Yahoo Finance (unofficial, ~15 min delayed). If a symbol has no price, use **Manual price** in the recommendation drawer.
 
 ## Status
-- Phase 1 (scaffold): done — auth shell, schema, price function, CI/CD, domain module with tests.
-- Phase 3 (recommendations): done — list with filters/search, status from live price, add/edit/delete, CSV import, detail drawer (risk:reward, suggested qty, decision, manual price override), price refresh via the `prices` Edge Function.
+- Phase 1 (scaffold) — done. Backend migrated from Supabase to Firebase (Auth + Firestore).
+- Phase 3 (recommendations) — done: list with filters/search, status from price, add/edit/delete, CSV import, detail drawer (risk:reward, suggested qty, decision, manual price).
 - Next: Phase 4 trades & holdings, then Phase 5 alerts, Phase 6 dashboard/closed/settings (see DESIGN.md §8).

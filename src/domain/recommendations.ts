@@ -1,4 +1,4 @@
-// Recommendation types, validation, DB mapping and CSV parsing. Pure (no React / Supabase) so it is unit-tested.
+// Recommendation types, validation, Firestore mapping and CSV parsing. Pure (no React / Firebase) so it is unit-tested.
 import type { RecDecision } from './portfolio'
 
 export type Exchange = 'NSE' | 'BSE'
@@ -58,42 +58,43 @@ export function validateRec(r: RecInput): string[] {
   return e
 }
 
-// ---------- DB mapping ----------
+// ---------- Firestore mapping ----------
 
-export function recFromRow(row: Record<string, unknown>): Recommendation {
+export function recFromDoc(id: string, d: Record<string, unknown>): Recommendation {
   return {
-    id: String(row.id),
-    symbol: String(row.symbol),
-    exchange: row.exchange === 'BSE' ? 'BSE' : 'NSE',
-    companyName: (row.company_name as string | null) ?? '',
-    recDate: String(row.rec_date),
-    buyLow: Number(row.buy_low),
-    buyHigh: Number(row.buy_high),
-    stopLoss: Number(row.stop_loss),
-    targetLow: Number(row.target_low),
-    targetHigh: Number(row.target_high),
-    holdingMonths: Number(row.holding_months),
-    allocationPct: Number(row.allocation_pct),
-    rationale: (row.rationale as string | null) ?? '',
-    decision: (row.decision as RecDecision) ?? 'pending',
-    notes: (row.notes as string | null) ?? '',
+    id,
+    symbol: String(d.symbol),
+    exchange: d.exchange === 'BSE' ? 'BSE' : 'NSE',
+    companyName: (d.companyName as string | undefined) ?? '',
+    recDate: String(d.recDate),
+    buyLow: Number(d.buyLow),
+    buyHigh: Number(d.buyHigh),
+    stopLoss: Number(d.stopLoss),
+    targetLow: Number(d.targetLow),
+    targetHigh: Number(d.targetHigh),
+    holdingMonths: Number(d.holdingMonths),
+    allocationPct: Number(d.allocationPct),
+    rationale: (d.rationale as string | undefined) ?? '',
+    decision: (d.decision as RecDecision | undefined) ?? 'pending',
+    notes: (d.notes as string | undefined) ?? '',
   }
 }
 
-export function recToRow(r: RecInput): Record<string, unknown> {
+/** Plain object for Firestore (no undefined values). */
+export function recToDoc(r: RecInput): Record<string, unknown> {
   return {
     symbol: r.symbol,
     exchange: r.exchange,
-    company_name: r.companyName || null,
-    rec_date: r.recDate,
-    buy_low: r.buyLow,
-    buy_high: r.buyHigh,
-    stop_loss: r.stopLoss,
-    target_low: r.targetLow,
-    target_high: r.targetHigh,
-    holding_months: r.holdingMonths,
-    allocation_pct: r.allocationPct,
-    rationale: r.rationale || null,
+    companyName: r.companyName,
+    recDate: r.recDate,
+    buyLow: r.buyLow,
+    buyHigh: r.buyHigh,
+    stopLoss: r.stopLoss,
+    targetLow: r.targetLow,
+    targetHigh: r.targetHigh,
+    holdingMonths: r.holdingMonths,
+    allocationPct: r.allocationPct,
+    rationale: r.rationale,
   }
 }
 
