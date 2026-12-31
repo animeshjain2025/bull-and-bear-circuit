@@ -8,6 +8,7 @@ import {
   useRecommendations,
   useRefreshPrices,
   useSaveRecommendation,
+  useSaveTransaction,
   useSetDecision,
   useSetManualPrice,
   useSettings,
@@ -23,9 +24,10 @@ import RecForm from '../components/RecForm'
 import RecDetail from '../components/RecDetail'
 import CsvImport from '../components/CsvImport'
 import GithubTokenForm from '../components/GithubTokenForm'
+import TradeForm from '../components/TradeForm'
 import { WORKFLOW_PAGE, getToken, triggerPriceUpdate } from '../lib/githubDispatch'
 
-type View = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'detail'; id: string } | { kind: 'csv' } | { kind: 'token' } | null
+type View = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'detail'; id: string } | { kind: 'csv' } | { kind: 'token' } | { kind: 'trade'; id: string; type: 'BUY' | 'SELL' } | null
 type Filter = 'all' | 'pending' | 'buyzone' | 'held' | 'attention' | 'inactive'
 
 const FILTERS: [Filter, string][] = [
@@ -48,6 +50,7 @@ export default function Recommendations() {
   const txQ = useTransactions()
   const settingsQ = useSettings()
   const save = useSaveRecommendation()
+  const saveTrade = useSaveTransaction()
   const del = useDeleteRecommendation()
   const importer = useImportRecommendations()
   const decide = useSetDecision()
@@ -293,6 +296,30 @@ export default function Recommendations() {
         </Modal>
       )}
 
+      {view?.kind === 'trade' && current(view.id) && (
+        <Modal title={view.type === 'SELL' ? 'Record sale' : 'Record buy'} onClose={() => setView({ kind: 'detail', id: view.id })}>
+          <TradeForm
+            defaults={{
+              symbol: current(view.id)?.symbol,
+              type: view.type,
+              recId: view.id,
+              price: prices[current(view.id)?.symbol ?? '']?.price,
+            }}
+            recs={recs}
+            txs={txQ.data ?? []}
+            saving={saveTrade.isPending}
+            serverError={err(saveTrade.error)}
+            onCancel={() => setView({ kind: 'detail', id: view.id })}
+            onSave={(trade, markTaken) =>
+              saveTrade.mutate(
+                { trade, markTaken },
+                { onSuccess: () => { setView({ kind: 'detail', id: view.id }); flash(`${trade.type} ${trade.symbol} recorded`) } },
+              )
+            }
+          />
+        </Modal>
+      )}
+
       {view?.kind === 'token' && (
         <Modal title="Set up Update prices" onClose={() => setView(null)}>
           <GithubTokenForm onDone={() => setView(null)} />
@@ -322,6 +349,7 @@ export default function Recommendations() {
             txs={(txQ.data ?? []).filter((t) => t.symbol === detailItem.r.symbol)}
             busy={decide.isPending || setManual.isPending || clearManual.isPending}
             onEdit={() => setView({ kind: 'edit', id: detailItem.r.id })}
+            onRecordTrade={(type) => setView({ kind: 'trade', id: detailItem.r.id, type })}
             onDelete={() => {
               const n = (txQ.data ?? []).filter((t) => t.symbol === detailItem.r.symbol).length
               const msg = `Delete the ${detailItem.r.symbol} recommendation?${n ? ` Your ${n} recorded trade(s) are kept.` : ''}`

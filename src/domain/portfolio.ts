@@ -113,6 +113,61 @@ export function hasOversell(txs: Transaction[]): boolean {
   return Object.values(computePositions(txs).positions).some((p) => p.oversold)
 }
 
+// ---------- trade validation & preview ----------
+
+export interface TradeInput {
+  symbol: string
+  type: TxType
+  qty: number
+  price: number
+  fees: number
+  date: string
+}
+
+/** Field-level checks for a trade the investor is entering (does not look at the rest of the ledger). */
+export function validateTrade(t: TradeInput, today: string): string[] {
+  const errs: string[] = []
+  if (!t.symbol.trim()) errs.push('Stock symbol is required.')
+  if (!(t.qty > 0) || !Number.isInteger(t.qty)) errs.push('Quantity must be a whole number greater than 0.')
+  if (!(t.price > 0)) errs.push('Price must be greater than 0.')
+  if (!(t.fees >= 0) || Number.isNaN(t.fees)) errs.push('Fees cannot be negative.')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) errs.push('Trade date is required.')
+  else if (t.date > today) errs.push('Trade date cannot be in the future.')
+  return errs
+}
+
+export interface TradePreview {
+  before: Position | undefined
+  after: Position | undefined
+  /** Realized P&L of this trade when it is a SELL (₹ and % of cost); null for a BUY. */
+  realized: { pnl: number; pct: number } | null
+  /** Saving would leave the ledger invalid (a SELL larger than the shares held on its date). */
+  oversell: boolean
+}
+
+const DRAFT_ID = '__draft__'
+
+/** What the ledger looks like for the symbol with `draft` added (or replacing `replaceId`). */
+export function previewTrade(existing: Transaction[], draft: Transaction, replaceId?: string): TradePreview {
+  const others = existing.filter((t) => t.id !== replaceId)
+  const before = computePositions(others).positions[draft.symbol]
+  const next = computePositions([...others, { ...draft, id: DRAFT_ID }])
+  const alreadyBad = hasOversell(others)
+  const hit = next.closed.find((c) => c.txId === DRAFT_ID)
+  return {
+    before,
+    after: next.positions[draft.symbol],
+    realized: hit ? { pnl: hit.pnl, pct: hit.pct * 100 } : null,
+    oversell: !alreadyBad && next.positions[draft.symbol]?.oversold === true,
+  }
+}
+
+/** Deleting a BUY can orphan a later SELL. Returns true if removing `id` would make the ledger invalid. */
+export function deleteWouldOversell(txs: Transaction[], id: string): boolean {
+  if (hasOversell(txs)) return false
+  return hasOversell(txs.filter((t) => t.id !== id))
+}
+
 // ---------- recommendation status ----------
 
 export type RecDecision = 'pending' | 'taken' | 'skipped'

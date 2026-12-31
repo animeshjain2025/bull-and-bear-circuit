@@ -96,7 +96,7 @@ export function useDeleteRecommendation() {
   })
 }
 
-// ---------- transactions (read-only here; add/edit/delete arrives in phase 4) ----------
+// ---------- transactions ----------
 
 export function useTransactions() {
   return useQuery({
@@ -118,6 +118,47 @@ export function useTransactions() {
         }
       })
     },
+  })
+}
+
+export interface TradeDoc {
+  symbol: string
+  exchange: 'NSE' | 'BSE'
+  type: TxType
+  qty: number
+  price: number
+  fees: number
+  date: string
+  recId: string | null
+  notes: string
+}
+
+/** Adds (no id) or replaces (id) a trade. A BUY linked to a pending recommendation marks it as taken. */
+export function useSaveTransaction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, trade, markTaken }: { id?: string; trade: TradeDoc; markTaken?: boolean }) => {
+      if (id) await updateDoc(userDoc('transactions', id), { ...trade, updatedAt: Date.now() })
+      else await addDoc(userCol('transactions'), { ...trade, createdAt: Date.now() })
+      if (markTaken && trade.recId) {
+        await updateDoc(userDoc('recommendations', trade.recId), { decision: 'taken', updatedAt: Date.now() })
+      }
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['transactions'] })
+      void qc.invalidateQueries({ queryKey: ['recommendations'] })
+      void qc.invalidateQueries({ queryKey: ['prices'] })
+    },
+  })
+}
+
+export function useDeleteTransaction() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await deleteDoc(userDoc('transactions', id))
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['transactions'] }),
   })
 }
 

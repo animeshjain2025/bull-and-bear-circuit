@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   addMonths,
   computePositions,
+  deleteWouldOversell,
   hasOversell,
+  previewTrade,
+  validateTrade,
   recommendationStatus,
   type RecLevels,
   type Transaction,
@@ -107,4 +110,44 @@ describe('recommendationStatus', () => {
 
 describe('addMonths', () => {
   it('adds calendar months', () => expect(addMonths('2026-10-06', 3)).toBe('2027-01-06'))
+})
+
+describe('validateTrade', () => {
+  const ok = { symbol: 'INFY', type: 'BUY' as const, qty: 10, price: 100, fees: 0, date: '2026-12-01' }
+  it('accepts a valid trade', () => expect(validateTrade(ok, '2026-12-31')).toEqual([]))
+  it('rejects zero/fractional qty, bad price, future date', () => {
+    expect(validateTrade({ ...ok, qty: 0 }, '2026-12-31').length).toBe(1)
+    expect(validateTrade({ ...ok, qty: 1.5 }, '2026-12-31').length).toBe(1)
+    expect(validateTrade({ ...ok, price: 0 }, '2026-12-31').length).toBe(1)
+    expect(validateTrade({ ...ok, date: '2027-01-05' }, '2026-12-31').length).toBe(1)
+  })
+})
+
+describe('previewTrade', () => {
+  const ledger = [tx('1', 'INFY', 'BUY', 40, 1000, 0, '2026-11-01')]
+  it('previews a buy: new quantity and average cost', () => {
+    const p = previewTrade(ledger, tx('', 'INFY', 'BUY', 20, 1150, 0, '2026-12-01'))
+    expect(p.after?.qty).toBe(60)
+    expect(p.after?.avg).toBeCloseTo(1050)
+    expect(p.realized).toBeNull()
+  })
+  it('previews a sell: realized P&L against average cost', () => {
+    const p = previewTrade(ledger, tx('', 'INFY', 'SELL', 10, 1200, 0, '2026-12-01'))
+    expect(p.realized?.pnl).toBeCloseTo(2000)
+    expect(p.realized?.pct).toBeCloseTo(20)
+    expect(p.after?.qty).toBe(30)
+  })
+  it('flags a sell larger than the holding', () => {
+    expect(previewTrade(ledger, tx('', 'INFY', 'SELL', 50, 1200, 0, '2026-12-01')).oversell).toBe(true)
+  })
+  it('ignores the trade being edited', () => {
+    const p = previewTrade(ledger, tx('1', 'INFY', 'BUY', 10, 1000, 0, '2026-11-01'), '1')
+    expect(p.after?.qty).toBe(10)
+  })
+})
+
+describe('deleteWouldOversell', () => {
+  const ledger = [tx('1', 'INFY', 'BUY', 40, 1000, 0, '2026-11-01'), tx('2', 'INFY', 'SELL', 30, 1100, 0, '2026-12-01')]
+  it('blocks deleting a buy that a later sell depends on', () => expect(deleteWouldOversell(ledger, '1')).toBe(true))
+  it('allows deleting the sell', () => expect(deleteWouldOversell(ledger, '2')).toBe(false))
 })

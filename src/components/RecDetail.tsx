@@ -15,6 +15,7 @@ interface Props {
   busy: boolean
   onEdit: () => void
   onDelete: () => void
+  onRecordTrade: (type: 'BUY' | 'SELL') => void
   onDecision: (d: RecDecision) => void
   onSetPrice: (p: number) => void
   onClearPrice: () => void
@@ -154,10 +155,18 @@ export default function RecDetail(p: Props) {
           </tbody>
         </table>
       ) : (
-        <p className="text-sm text-slate-400">No trades recorded yet. Recording trades arrives in the next phase.</p>
+        <p className="text-sm text-slate-400">No trades recorded yet.</p>
       )}
 
-      <div className="mt-6 flex justify-between">
+      <div className="mt-6 flex flex-wrap justify-between gap-2">
+        <div className="flex gap-2">
+          <button className="btn btn-primary" onClick={() => p.onRecordTrade('BUY')}>
+            Record buy
+          </button>
+          <button className="btn" onClick={() => p.onRecordTrade('SELL')}>
+            Record sale
+          </button>
+        </div>
         <div className="flex gap-2">
           <button className="btn" onClick={p.onEdit}>
             ✎ Edit
