@@ -118,13 +118,14 @@ export function hasOversell(txs: Transaction[]): boolean {
 export type RecDecision = 'pending' | 'taken' | 'skipped'
 
 export interface RecLevels {
-  buyLow: number
-  buyHigh: number
-  stopLoss: number
-  targetLow: number
-  targetHigh: number
+  // Any level may be missing (the PM does not always give a range, stop loss or targets).
+  buyLow: number | null
+  buyHigh: number | null
+  stopLoss: number | null
+  targetLow: number | null
+  targetHigh: number | null
   recDate: string
-  holdingMonths: number
+  holdingMonths: number | null // null = no fixed period (e.g. "Long term"): never expires
   decision: RecDecision
 }
 
@@ -149,18 +150,19 @@ export interface StatusContext {
 }
 
 export function recommendationStatus(r: RecLevels, c: StatusContext): RecStatusKey {
-  const nearStop = c.price <= r.stopLoss * (1 + c.nearStopPct / 100)
+  const sl = r.stopLoss
+  const nearStop = sl !== null && c.price <= sl * (1 + c.nearStopPct / 100)
   if (c.held) {
-    if (c.price <= r.stopLoss) return 'stop_hit'
-    if (c.price >= r.targetLow) return 'target_hit'
+    if (sl !== null && c.price <= sl) return 'stop_hit'
+    if (r.targetLow !== null && c.price >= r.targetLow) return 'target_hit'
     if (nearStop) return 'near_stop'
     return 'bought'
   }
   if (c.hadPosition && r.decision === 'taken') return 'closed'
   if (r.decision === 'skipped') return 'dismissed'
-  if (addMonths(r.recDate, r.holdingMonths) < c.today) return 'expired'
-  if (c.price <= r.stopLoss) return 'below_stop'
-  if (c.price >= r.buyLow && c.price <= r.buyHigh) return 'buy_zone'
+  if (r.holdingMonths !== null && addMonths(r.recDate, r.holdingMonths) < c.today) return 'expired'
+  if (sl !== null && c.price <= sl) return 'below_stop'
+  if (r.buyLow !== null && r.buyHigh !== null && c.price >= r.buyLow && c.price <= r.buyHigh) return 'buy_zone'
   if (nearStop) return 'near_stop'
   return 'watching'
 }

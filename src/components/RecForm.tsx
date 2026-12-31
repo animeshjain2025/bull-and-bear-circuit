@@ -10,8 +10,9 @@ interface Props {
   onCancel: () => void
 }
 
-const s = (n: number | undefined) => (n === undefined || Number.isNaN(n) ? '' : String(n))
-const num = (v: string) => (v.trim() === '' ? NaN : Number(v))
+const s = (n: number | null | undefined) => (n === null || n === undefined || Number.isNaN(n) ? '' : String(n))
+/** Blank -> null ("not provided"); otherwise the number (NaN if not numeric, caught by validation). */
+const num = (v: string): number | null => (v.trim() === '' ? null : Number(v))
 
 function Field({ label, children, full }: { label: string; children: ReactNode; full?: boolean }) {
   return (
@@ -33,24 +34,29 @@ export default function RecForm({ initial, saving, serverError, onSave, onCancel
     stopLoss: s(initial?.stopLoss),
     targetLow: s(initial?.targetLow),
     targetHigh: s(initial?.targetHigh),
-    holdingMonths: s(initial?.holdingMonths ?? 12),
-    allocationPct: s(initial?.allocationPct ?? 0),
+    holdingText: initial?.holdingText ?? '',
+    holdingMonths: s(initial?.holdingMonths),
+    allocationPct: s(initial?.allocationPct ? initial.allocationPct : null),
     rationale: initial?.rationale ?? '',
   })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }))
 
+  // A single suggested price is fine: if only one buy field is filled, use it for both ends.
+  const bl = num(f.buyLow)
+  const bh = num(f.buyHigh)
   const input: RecInput = {
     symbol: f.symbol.trim().toUpperCase(),
     exchange: f.exchange,
     companyName: f.companyName.trim(),
     recDate: f.recDate,
-    buyLow: num(f.buyLow),
-    buyHigh: num(f.buyHigh),
+    buyLow: bl ?? bh,
+    buyHigh: bh ?? bl,
     stopLoss: num(f.stopLoss),
     targetLow: num(f.targetLow),
     targetHigh: num(f.targetHigh),
+    holdingText: f.holdingText.trim(),
     holdingMonths: num(f.holdingMonths),
-    allocationPct: num(f.allocationPct),
+    allocationPct: num(f.allocationPct) ?? 0,
     rationale: f.rationale.trim(),
   }
   const [touched, setTouched] = useState(false)
@@ -89,13 +95,20 @@ export default function RecForm({ initial, saving, serverError, onSave, onCancel
       <Field label="Recommendation date*">
         <input className="input font-normal text-slate-900" type="date" value={f.recDate} onChange={set('recDate')} required />
       </Field>
-      <Field label="Allocation %">{numInput('allocationPct', '0.5')}</Field>
-      <Field label="Buy price – low*">{numInput('buyLow')}</Field>
-      <Field label="Buy price – high*">{numInput('buyHigh')}</Field>
-      <Field label="Stop loss*">{numInput('stopLoss')}</Field>
-      <Field label="Holding period (months)*">{numInput('holdingMonths', '1')}</Field>
-      <Field label="Sell range – low*">{numInput('targetLow')}</Field>
-      <Field label="Sell range – high*">{numInput('targetHigh')}</Field>
+      <Field label="Allocation % (optional)">{numInput('allocationPct', '0.5')}</Field>
+      <Field label="Buy price – low">{numInput('buyLow')}</Field>
+      <Field label="Buy price – high">{numInput('buyHigh')}</Field>
+      <div className="col-span-2 -mt-1 text-xs text-slate-400">
+        For a single suggested price, fill either buy field (or both with the same number).
+      </div>
+      <Field label="Stop loss (optional)">{numInput('stopLoss')}</Field>
+      <Field label="Holding period (as written)">
+        <input className="input font-normal text-slate-900" value={f.holdingText} onChange={set('holdingText')} placeholder="e.g. 8-12 Months, Long Term" />
+      </Field>
+      <Field label="Sell range – low (optional)">{numInput('targetLow')}</Field>
+      <Field label="Sell range – high (optional)">{numInput('targetHigh')}</Field>
+      <Field label="Holding months (for expiry; blank = open-ended)">{numInput('holdingMonths', '1')}</Field>
+      <div />
       <Field label="Rationale" full>
         <textarea className="input font-normal text-slate-900" rows={3} value={f.rationale} onChange={set('rationale')} />
       </Field>

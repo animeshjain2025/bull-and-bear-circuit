@@ -66,7 +66,7 @@ export function useImportRecommendations() {
       for (let i = 0; i < inputs.length; i += 400) {
         const batch = writeBatch(d)
         for (const r of inputs.slice(i, i + 400)) {
-          batch.set(doc(col), { ...recToDoc(r), decision: 'pending', notes: '', createdAt: Date.now() })
+          batch.set(doc(col), { ...recToDoc(r), decision: r.decision ?? 'pending', notes: '', createdAt: Date.now() })
         }
         await batch.commit()
       }

@@ -33,6 +33,9 @@ const FILTERS: [Filter, string][] = [
   ['attention', 'Needs attention'],
   ['inactive', 'Closed / skipped / expired'],
 ]
+const range = (lo: number | null, hi: number | null): string =>
+  lo === null || hi === null ? '—' : lo === hi ? fmt(lo) : `${fmt(lo)}–${fmt(hi)}`
+
 const ATTENTION: RecStatusKey[] = ['stop_hit', 'target_hit', 'near_stop', 'below_stop']
 const INACTIVE: RecStatusKey[] = ['closed', 'dismissed', 'expired']
 
@@ -203,15 +206,13 @@ export default function Recommendations() {
                         <div className={`text-xs ${change >= 0 ? 'text-gain' : 'text-loss'}`}>{pct(change, 2)}</div>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3">
-                      {fmt(r.buyLow)}–{fmt(r.buyHigh)}
-                    </td>
-                    <td className="hidden px-3 py-3 md:table-cell">{fmt(r.stopLoss)}</td>
+                    <td className="whitespace-nowrap px-3 py-3">{range(r.buyLow, r.buyHigh)}</td>
+                    <td className="hidden px-3 py-3 md:table-cell">{r.stopLoss === null ? '—' : fmt(r.stopLoss)}</td>
+                    <td className="hidden whitespace-nowrap px-3 py-3 md:table-cell">{range(r.targetLow, r.targetHigh)}</td>
+                    <td className="hidden px-3 py-3 text-right md:table-cell">{r.allocationPct > 0 ? `${r.allocationPct}%` : '—'}</td>
                     <td className="hidden whitespace-nowrap px-3 py-3 md:table-cell">
-                      {fmt(r.targetLow)}–{fmt(r.targetHigh)}
+                      {r.holdingText || (r.holdingMonths !== null ? `${r.holdingMonths} mo` : '—')}
                     </td>
-                    <td className="hidden px-3 py-3 text-right md:table-cell">{r.allocationPct}%</td>
-                    <td className="hidden px-3 py-3 md:table-cell">{r.holdingMonths} mo</td>
                     <td className="px-3 py-3">
                       <StatusPill status={status} />
                     </td>

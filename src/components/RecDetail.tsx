@@ -21,27 +21,33 @@ interface Props {
 }
 
 const DECISIONS: RecDecision[] = ['pending', 'taken', 'skipped']
+const DASH = '—'
 
-export default function RecDetail(p: Props) {
-  const { rec: r, price } = p
-  const [manual, setManual] = useState('')
-  const mid = (r.buyLow + r.buyHigh) / 2
-  const risk = ((mid - r.stopLoss) / mid) * 100
-  const rewardLo = ((r.targetLow - mid) / mid) * 100
-  const rewardHi = ((r.targetHigh - mid) / mid) * 100
-  const rr = (rewardLo + rewardHi) / 2 / risk
-  const amount = (p.capital * r.allocationPct) / 100
-  const shares = Math.floor(amount / r.buyHigh)
-  const change = price && price.prevClose ? (price.price / price.prevClose - 1) * 100 : null
-  const manualNum = Number(manual)
-
-  const Stat = ({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) => (
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
+  return (
     <div className="rounded-xl bg-slate-50 p-3">
       <div className="text-[11px] uppercase tracking-wide text-slate-500">{label}</div>
       <div className={`text-base font-bold ${tone ?? ''}`}>{value}</div>
       {sub && <div className="text-xs text-slate-400">{sub}</div>}
     </div>
   )
+}
+
+export default function RecDetail(p: Props) {
+  const { rec: r, price } = p
+  const [manual, setManual] = useState('')
+
+  // Everything here depends on levels the PM may not have given — show "—" instead of guessing.
+  const mid = r.buyLow !== null && r.buyHigh !== null ? (r.buyLow + r.buyHigh) / 2 : null
+  const risk = mid !== null && r.stopLoss !== null ? ((mid - r.stopLoss) / mid) * 100 : null
+  const rewardLo = mid !== null && r.targetLow !== null ? ((r.targetLow - mid) / mid) * 100 : null
+  const rewardHi = mid !== null && r.targetHigh !== null ? ((r.targetHigh - mid) / mid) * 100 : null
+  const rr = risk !== null && risk > 0 && rewardLo !== null && rewardHi !== null ? (rewardLo + rewardHi) / 2 / risk : null
+  const amount = (p.capital * r.allocationPct) / 100
+  const shares = r.buyHigh !== null && r.allocationPct > 0 ? Math.floor(amount / r.buyHigh) : null
+  const change = price && price.prevClose ? (price.price / price.prevClose - 1) * 100 : null
+  const manualNum = Number(manual)
+  const periodEnd = r.holdingMonths !== null ? addMonths(r.recDate, r.holdingMonths) : null
 
   return (
     <div>
@@ -64,12 +70,23 @@ export default function RecDetail(p: Props) {
       <PriceLadder r={r} price={price?.price ?? null} />
 
       <div className="grid grid-cols-3 gap-2">
-        <Stat label="Risk" value={`${risk.toFixed(1)}%`} tone="text-loss" />
-        <Stat label="Reward" value={`${rewardLo.toFixed(0)}–${rewardHi.toFixed(0)}%`} tone="text-gain" />
-        <Stat label="Risk : reward" value={`1 : ${rr.toFixed(1)}`} />
-        <Stat label="Holding period" value={`${r.holdingMonths} mo`} sub={`ends ${dshort(addMonths(r.recDate, r.holdingMonths))}`} />
-        <Stat label="Allocation" value={`${r.allocationPct}% ≈ ${inr(amount)}`} />
-        <Stat label="Suggested qty" value={`${fmt(shares)} sh`} sub={`at ${fmt(r.buyHigh)}`} />
+        <Stat label="Suggested buy" value={r.buyLow === null || r.buyHigh === null ? DASH : r.buyLow === r.buyHigh ? `₹${fmt(r.buyLow)}` : `₹${fmt(r.buyLow)}–${fmt(r.buyHigh)}`} />
+        <Stat label="Stop loss" value={r.stopLoss === null ? DASH : `₹${fmt(r.stopLoss)}`} tone={r.stopLoss === null ? 'text-slate-400' : 'text-loss'} sub={r.stopLoss === null ? 'not given' : undefined} />
+        <Stat
+          label="Target"
+          value={r.targetLow === null || r.targetHigh === null ? DASH : `₹${fmt(r.targetLow)}–${fmt(r.targetHigh)}`}
+          sub={r.targetLow === null ? 'not given' : undefined}
+        />
+        <Stat label="Risk" value={risk === null ? DASH : `${risk.toFixed(1)}%`} tone="text-loss" />
+        <Stat label="Reward" value={rewardLo === null || rewardHi === null ? DASH : `${rewardLo.toFixed(0)}–${rewardHi.toFixed(0)}%`} tone="text-gain" />
+        <Stat label="Risk : reward" value={rr === null ? DASH : `1 : ${rr.toFixed(1)}`} />
+        <Stat
+          label="Holding period"
+          value={r.holdingText || (r.holdingMonths !== null ? `${r.holdingMonths} mo` : DASH)}
+          sub={periodEnd ? `ends ${dshort(periodEnd)}` : undefined}
+        />
+        <Stat label="Allocation" value={r.allocationPct > 0 ? `${r.allocationPct}% ≈ ${inr(amount)}` : DASH} />
+        <Stat label="Suggested qty" value={shares === null ? DASH : `${fmt(shares)} sh`} sub={shares === null ? undefined : `at ${fmt(r.buyHigh ?? 0)}`} />
       </div>
 
       <h3 className="mb-1 mt-4 text-sm font-bold">PM's rationale</h3>

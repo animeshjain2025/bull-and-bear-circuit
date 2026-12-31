@@ -6,3 +6,9 @@ dist/
 *.log
 .DS_Store
 .vscode/
+
+# Private PM recommendation data — never commit (repo is public)
+*.xlsx
+*.xls
+*.csv
+private/
