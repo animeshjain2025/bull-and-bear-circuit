@@ -18,6 +18,7 @@ import {
 import { auth, db } from './firebase'
 import type { RecDecision, Transaction, TxType } from '../domain/portfolio'
 import { recFromDoc, recToDoc, type RecInput, type Recommendation } from '../domain/recommendations'
+import type { TargetUpdate } from '../domain/targets'
 
 function ctx() {
   if (!db || !auth) throw new Error('Firebase is not configured')
@@ -67,6 +68,24 @@ export function useImportRecommendations() {
         const batch = writeBatch(d)
         for (const r of inputs.slice(i, i + 400)) {
           batch.set(doc(col), { ...recToDoc(r), decision: r.decision ?? 'pending', notes: '', createdAt: Date.now() })
+        }
+        await batch.commit()
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['recommendations'] }),
+  })
+}
+
+/** Sets only targetLow/targetHigh on existing recommendations (nothing else is touched). */
+export function useUpdateTargets() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (updates: TargetUpdate[]) => {
+      const { db: d } = ctx()
+      for (let i = 0; i < updates.length; i += 400) {
+        const batch = writeBatch(d)
+        for (const u of updates.slice(i, i + 400)) {
+          batch.update(userDoc('recommendations', u.recId), { targetLow: u.targetLow, targetHigh: u.targetHigh, updatedAt: Date.now() })
         }
         await batch.commit()
       }

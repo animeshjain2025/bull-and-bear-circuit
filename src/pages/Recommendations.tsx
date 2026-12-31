@@ -9,6 +9,7 @@ import {
   useRefreshPrices,
   useSaveRecommendation,
   useSaveTransaction,
+  useUpdateTargets,
   useSetDecision,
   useSetManualPrice,
   useSettings,
@@ -25,9 +26,10 @@ import RecDetail from '../components/RecDetail'
 import CsvImport from '../components/CsvImport'
 import GithubTokenForm from '../components/GithubTokenForm'
 import TradeForm from '../components/TradeForm'
+import TargetsImport from '../components/TargetsImport'
 import { WORKFLOW_PAGE, getToken, triggerPriceUpdate } from '../lib/githubDispatch'
 
-type View = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'detail'; id: string } | { kind: 'csv' } | { kind: 'token' } | { kind: 'trade'; id: string; type: 'BUY' | 'SELL' } | null
+type View = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'detail'; id: string } | { kind: 'csv' } | { kind: 'targets' } | { kind: 'token' } | { kind: 'trade'; id: string; type: 'BUY' | 'SELL' } | null
 type Filter = 'all' | 'pending' | 'buyzone' | 'held' | 'attention' | 'inactive'
 
 const FILTERS: [Filter, string][] = [
@@ -51,6 +53,7 @@ export default function Recommendations() {
   const settingsQ = useSettings()
   const save = useSaveRecommendation()
   const saveTrade = useSaveTransaction()
+  const updateTargets = useUpdateTargets()
   const del = useDeleteRecommendation()
   const importer = useImportRecommendations()
   const decide = useSetDecision()
@@ -155,6 +158,9 @@ export default function Recommendations() {
         <button className="btn" onClick={() => setView({ kind: 'csv' })}>
           ⬆ Import CSV
         </button>
+        <button className="btn" disabled={recs.length === 0} onClick={() => setView({ kind: 'targets' })}>
+          ⬆ Import targets
+        </button>
         <button className="btn" disabled={updating || recs.length === 0} onClick={() => void updatePrices()}>
           {updating ? 'Updating…' : '⟳ Update prices'}
         </button>
@@ -231,6 +237,11 @@ export default function Recommendations() {
                     <td className="px-3 py-3">
                       <div className="font-bold">{r.symbol}</div>
                       <div className="text-xs text-slate-400">{r.companyName}</div>
+                      <div className="mt-0.5 text-xs text-slate-500 md:hidden">
+                        {r.stopLoss !== null && <span>SL {fmt(r.stopLoss)}</span>}
+                        {r.stopLoss !== null && r.targetLow !== null && ' · '}
+                        {r.targetLow !== null && r.targetHigh !== null && <span>Target {range(r.targetLow, r.targetHigh)}</span>}
+                      </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-right">
                       {price ? fmt(price.price, 2) : '—'}
@@ -323,6 +334,20 @@ export default function Recommendations() {
       {view?.kind === 'token' && (
         <Modal title="Set up Update prices" onClose={() => setView(null)}>
           <GithubTokenForm onDone={() => setView(null)} />
+        </Modal>
+      )}
+
+      {view?.kind === 'targets' && (
+        <Modal title="Import target prices" onClose={() => setView(null)}>
+          <TargetsImport
+            recs={recs}
+            importing={updateTargets.isPending}
+            serverError={err(updateTargets.error)}
+            onCancel={() => setView(null)}
+            onApply={(updates) =>
+              updateTargets.mutate(updates, { onSuccess: () => { setView(null); flash(`Updated targets on ${updates.length} recommendation(s)`) } })
+            }
+          />
         </Modal>
       )}
 
