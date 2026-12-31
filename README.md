@@ -37,4 +37,6 @@ React + TypeScript + Vite + Tailwind · Supabase (Postgres, Auth, RLS, Edge Func
 - Never commit secrets; only the public anon key is used in the browser.
 
 ## Status
-Phase 1 (scaffold) — auth shell, schema, price function, CI/CD, domain module with tests. Next: Phase 3 recommendations CRUD, Phase 4 trades & holdings (see DESIGN.md §8).
+- Phase 1 (scaffold): done — auth shell, schema, price function, CI/CD, domain module with tests.
+- Phase 3 (recommendations): done — list with filters/search, status from live price, add/edit/delete, CSV import, detail drawer (risk:reward, suggested qty, decision, manual price override), price refresh via the `prices` Edge Function.
+- Next: Phase 4 trades & holdings, then Phase 5 alerts, Phase 6 dashboard/closed/settings (see DESIGN.md §8).

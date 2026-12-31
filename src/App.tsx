@@ -5,6 +5,7 @@ import Layout from './components/Layout'
 import Login from './pages/Login'
 import SetupNeeded from './pages/SetupNeeded'
 import Placeholder from './pages/Placeholder'
+import Recommendations from './pages/Recommendations'
 
 export default function App() {
   const { session, loading } = useAuth()
@@ -17,7 +18,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Placeholder title="Dashboard" phase="Phase 6" />} />
-        <Route path="recommendations" element={<Placeholder title="Recommendations" phase="Phase 3" />} />
+        <Route path="recommendations" element={<Recommendations />} />
         <Route path="holdings" element={<Placeholder title="Holdings" phase="Phase 4" />} />
         <Route path="transactions" element={<Placeholder title="Transactions" phase="Phase 4" />} />
         <Route path="closed" element={<Placeholder title="Closed trades" phase="Phase 6" />} />
