@@ -33,7 +33,7 @@ React + TypeScript + Vite + Tailwind · Supabase (Postgres, Auth, RLS, Edge Func
 
 ## Workflow
 - Single-user internal app: commit and push directly to `main`. **CI runs on every push** (typecheck, Vitest, build); check the Actions tab after pushing.
-- `package-lock.json` can't be generated locally: CI uploads it as an artifact — download and commit it once for reproducible installs.
+- `package-lock.json` is committed (generated once by CI). To change dependencies, edit `package.json` and let CI regenerate it via `npm install` — never hand-edit the lockfile.
 - Never commit secrets; only the public anon key is used in the browser.
 
 ## Status
