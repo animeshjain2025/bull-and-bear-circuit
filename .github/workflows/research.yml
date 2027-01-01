@@ -1,0 +1,28 @@
+name: Update research
+
+# On-demand only (workflow_dispatch). For now this only runs the PROBE (scripts/probe-research.mjs), which logs what
+# Yahoo Finance / Google News return for a few symbols. It writes nothing and needs no secrets.
+# The real research fetcher replaces this step once the probe output has been checked.
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: 'Comma-separated NSE symbols to probe'
+        required: false
+        default: 'TCS,UNIONBANK'
+
+concurrency:
+  group: research
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/probe-research.mjs
+        env:
+          SYMBOLS: ${{ inputs.symbols }}
