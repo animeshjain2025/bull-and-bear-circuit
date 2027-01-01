@@ -110,6 +110,57 @@ for (const sym of symbols) {
   }
 }
 
+// ---- 4b. ROUND 2: revenue was missing from the statement timeseries, so look for it elsewhere.
+const TYPES_B = [
+  'quarterlyOperatingRevenue', 'quarterlyTotalRevenue', 'quarterlyGrossProfit', 'quarterlyOperatingIncome', 'quarterlyPretaxIncome',
+  'quarterlyEBIT', 'quarterlyTotalExpenses', 'quarterlyCostOfRevenue', 'quarterlyInterestIncome', 'quarterlyNetInterestIncome',
+  'quarterlyDilutedEPS', 'trailingTotalRevenue', 'trailingOperatingRevenue', 'trailingNetIncome', 'trailingEBITDA',
+  'annualOperatingRevenue', 'annualOperatingIncome', 'annualGrossProfit', 'annualNetInterestIncome', 'annualInterestIncome', 'annualTotalExpenses',
+]
+for (const sym of symbols) {
+  const ticker = `${sym}.NS`
+  console.log(`\n\n################ ROUND 2 ${ticker}`)
+  try {
+    const p2 = Math.floor(Date.now() / 1000) + 86400
+    const r = await get(
+      withAuth(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${ticker}?type=${TYPES_B.join(',')}&period1=1577836800&period2=${p2}&merge=false`),
+      H,
+    )
+    const j = await r.json().catch(() => null)
+    console.log(`timeseries B HTTP ${r.status}`)
+    for (const item of j?.timeseries?.result ?? []) {
+      const type = item?.meta?.type?.[0]
+      const rows = item?.[type] ?? []
+      if (rows.length) console.log(`  ${type}: ${rows.length} rows -> ${rows.slice(-6).map((x) => `${x.asOfDate}:${x.reportedValue?.raw ?? '∅'}`).join(' | ')}`)
+    }
+    console.log('  (types with no rows are not listed)')
+  } catch (e) {
+    show('timeseries B error', String(e))
+  }
+  try {
+    const mods = 'earnings,incomeStatementHistoryQuarterly,incomeStatementHistory,earningsHistory,cashflowStatementHistory'
+    const r = await get(withAuth(`https://query1.finance.yahoo.com/v10/finance/quoteSummary/${ticker}?modules=${mods}`), H)
+    const txt = await r.text()
+    console.log(`\nquoteSummary B HTTP ${r.status}`)
+    const res = JSON.parse(txt)?.quoteSummary?.result?.[0]
+    if (!res) {
+      show('quoteSummary B raw', cut(txt, 600))
+      continue
+    }
+    const fc = res.earnings?.financialsChart
+    console.log('  earnings.financialsChart.quarterly:', JSON.stringify((fc?.quarterly ?? []).map((q) => ({ d: q.date, rev: q.revenue?.raw, earn: q.earnings?.raw }))))
+    console.log('  earnings.financialsChart.yearly:', JSON.stringify((fc?.yearly ?? []).map((q) => ({ d: q.date, rev: q.revenue?.raw, earn: q.earnings?.raw }))))
+    const isq = res.incomeStatementHistoryQuarterly?.incomeStatementHistory ?? []
+    console.log(`  incomeStatementHistoryQuarterly: ${isq.length} statements`, JSON.stringify(isq.slice(0, 5).map((s) => ({ d: s.endDate?.fmt, rev: s.totalRevenue?.raw, ni: s.netIncome?.raw, ebit: s.ebit?.raw }))))
+    const isa = res.incomeStatementHistory?.incomeStatementHistory ?? []
+    console.log(`  incomeStatementHistory (annual): ${isa.length} statements`, JSON.stringify(isa.slice(0, 4).map((s) => ({ d: s.endDate?.fmt, rev: s.totalRevenue?.raw, ni: s.netIncome?.raw }))))
+    const eh = res.earningsHistory?.history ?? []
+    console.log(`  earningsHistory: ${eh.length} rows`, JSON.stringify(eh.map((h) => ({ q: h.quarter?.fmt, eps: h.epsActual?.raw }))))
+  } catch (e) {
+    show('quoteSummary B error', String(e))
+  }
+}
+
 // ---- 5. Google News RSS (company-name query, last 30 days)
 try {
   const q = encodeURIComponent('"Tata Consultancy Services" when:30d')
