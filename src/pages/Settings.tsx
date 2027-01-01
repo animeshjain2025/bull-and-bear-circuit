@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useRecommendations, useSaveSettings, useSettings, useTransactions } from '../lib/api'
+import { useImportOverviews, useRecommendations, useSaveSettings, useSettings, useTransactions } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fmt } from '../lib/format'
 import GithubTokenForm from '../components/GithubTokenForm'
 import Modal from '../components/Modal'
-import { getToken } from '../lib/githubDispatch'
+import OverviewsImport from '../components/OverviewsImport'
+import { RESEARCH_WORKFLOW_PAGE, getToken, triggerWorkflow } from '../lib/githubDispatch'
 
 export default function Settings() {
   const { user, signOut } = useAuth()
@@ -18,6 +19,9 @@ export default function Settings() {
   const [nearTarget, setNearTarget] = useState('')
   const [saved, setSaved] = useState(false)
   const [tokenOpen, setTokenOpen] = useState(false)
+  const [overviewsOpen, setOverviewsOpen] = useState(false)
+  const [researchMsg, setResearchMsg] = useState<string | null>(null)
+  const importOverviews = useImportOverviews()
 
   useEffect(() => {
     if (settingsQ.data) {
@@ -123,6 +127,33 @@ export default function Settings() {
         </button>
       </section>
 
+      <section className="card mb-4">
+        <h2 className="mb-1 font-bold">Research</h2>
+        <p className="mb-3 text-sm text-slate-500">
+          Each stock's Research page shows an overview, financials, ratios and news. Import your own overviews from a CSV, and refresh the
+          financials and news for every stock (takes a few minutes; needs the GitHub token above).
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn" onClick={() => setOverviewsOpen(true)}>
+            ⬆ Import overviews
+          </button>
+          <button
+            className="btn"
+            onClick={async () => {
+              if (!getToken()) return setTokenOpen(true)
+              const res = await triggerWorkflow('research.yml')
+              setResearchMsg(res.ok ? 'Started — data for all stocks refreshes over the next few minutes.' : (res.message ?? 'Could not start the update.'))
+            }}
+          >
+            ⟳ Refresh research for all stocks
+          </button>
+          <a className="text-xs text-slate-400 underline" href={RESEARCH_WORKFLOW_PAGE} target="_blank" rel="noreferrer">
+            Run on GitHub
+          </a>
+        </div>
+        {researchMsg && <p className="mt-2 text-sm text-slate-600">{researchMsg}</p>}
+      </section>
+
       <section className="card">
         <h2 className="mb-1 font-bold">Account</h2>
         <p className="mb-3 text-sm text-slate-500">Signed in as {user?.email}.</p>
@@ -130,6 +161,18 @@ export default function Settings() {
           Sign out
         </button>
       </section>
+
+      {overviewsOpen && (
+        <Modal title="Import company overviews" onClose={() => setOverviewsOpen(false)}>
+          <OverviewsImport
+            knownSymbols={(recsQ.data ?? []).map((r) => r.symbol)}
+            importing={importOverviews.isPending}
+            serverError={importOverviews.error instanceof Error ? importOverviews.error.message : undefined}
+            onCancel={() => setOverviewsOpen(false)}
+            onApply={(rows) => importOverviews.mutate(rows, { onSuccess: () => { setOverviewsOpen(false); setResearchMsg(`Saved ${rows.length} overview(s).`) } })}
+          />
+        </Modal>
+      )}
 
       {tokenOpen && (
         <Modal title="Set up Update prices" onClose={() => setTokenOpen(false)}>

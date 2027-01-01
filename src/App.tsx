@@ -10,6 +10,7 @@ import Transactions from './pages/Transactions'
 import Dashboard from './pages/Dashboard'
 import ClosedTrades from './pages/ClosedTrades'
 import Settings from './pages/Settings'
+import Research from './pages/Research'
 
 export default function App() {
   const { user, loading } = useAuth()
@@ -23,6 +24,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="recommendations" element={<Recommendations />} />
+        <Route path="research/:symbol" element={<Research />} />
         <Route path="holdings" element={<Holdings />} />
         <Route path="transactions" element={<Transactions />} />
         <Route path="closed" element={<ClosedTrades />} />

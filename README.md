@@ -17,7 +17,8 @@ Supabase was dropped because supabase.com is blocked on the company network.
 | `public/` | PWA manifest and app icon (installable from the browser menu) |
 | `firestore.rules` | Security rules — each user can only read/write `users/{their uid}/…` |
 | `scripts/fetch-prices.mjs` | Fetches Yahoo Finance prices into Firestore (run by GitHub Actions only) |
-| `.github/workflows/` | `ci.yml` (verify), `deploy.yml` (Pages), `prices.yml` (on-demand price update) |
+| `scripts/fetch-research.mjs` | Fetches company profile, quarterly/annual figures, ratios (Yahoo Finance) and headlines (Google News RSS) into Firestore `research/{symbol}` |
+| `.github/workflows/` | `ci.yml` (verify), `deploy.yml` (Pages), `prices.yml` (on-demand price update), `research.yml` (on-demand research update) |
 | `prototype/index.html` | Standalone clickable mock-up |
 
 ## One-time setup (all in the browser)
@@ -55,6 +56,7 @@ The four `VITE_…` values are public identifiers (safe in the browser); the **s
 - `package-lock.json` can't be regenerated locally. When `package.json` changes, CI falls back to `npm install` and **commits the refreshed lockfile to `main`** — run `git pull` before your next push.
 - **Private data stays out of git** (the repo is public): `*.xlsx`, `*.csv` and `private/` are git-ignored. Import the PM's recommendations through the app's *Import CSV* screen — never commit them.
 - Recommendation levels are optional (the PM doesn't always give a range, stop loss or targets). CSV import needs a header row; a single `buy` price becomes a buy zone of exactly that price.
+- When `firestore.rules` changes (for example the `research/{symbol}` rule added for the Research page), paste it into Firebase console → Firestore → Rules → **Publish** — rules are not deployed by GitHub.
 - Prices come from Yahoo Finance (unofficial, ~15 min delayed). If a symbol has no price, use **Manual price** in the recommendation drawer.
 
 ## Using the app
@@ -62,6 +64,7 @@ The four `VITE_…` values are public identifiers (safe in the browser); the **s
 - **Transactions** — the ledger of every buy and sell (add / edit / delete, filter, export CSV). A sale larger than the shares held on its date is blocked, and a buy that a later sale depends on can't be deleted.
 - **Holdings** — open positions at average cost (buy fees added to cost, sell fees deducted) with unrealized P&L, day change, status against the PM's stop/target, and allocation against the PM's %.
 - **Dashboard** — totals, *Needs attention* (stop hit/near, target reached/near, holding period ending, new buy-zone entries), allocation, top gainers/losers.
+- **Research** — open a recommendation and click *📑 Research*: company overview, last quarters' revenue / EBITDA / profit with Q-o-Q and Y-o-Y change, PE, PEG, ROCE, ROE, book value, free cash flow, and recent news. Data comes from an on-demand GitHub Action (**⟳ Refresh research** on the page, or Settings → *Refresh research for all stocks*). Caveats: Yahoo is unofficial and keeps only ~5 quarters, so Y-o-Y appears once the year-ago quarter has been captured by earlier refreshes; banks/NBFCs show n/a for EBITDA, ROCE and free cash flow; ETFs and unlisted IPOs have no financials; ROCE (and PEG when Yahoo has none) are calculated. Overviews are your own text — import them in Settings from a CSV (`symbol,overview`), kept out of git.
 - **Closed trades** — each sale with realized P&L, days held, win rate and a monthly chart.
 - **Settings** — investable capital, near-stop / near-target %, JSON backup, price token, sign out.
 - **On a phone** the tabs move to a bottom bar. To install: open the site in Chrome/Safari → menu → *Add to Home screen*.

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { addMonths, type RecDecision, type RecStatusKey, type Transaction } from '../domain/portfolio'
 import type { Recommendation } from '../domain/recommendations'
 import type { PriceInfo } from '../lib/api'
@@ -37,6 +38,7 @@ function Stat({ label, value, sub, tone }: { label: string; value: string; sub?:
 export default function RecDetail(p: Props) {
   const { rec: r, price } = p
   const [manual, setManual] = useState('')
+  const navigate = useNavigate()
 
   // Everything here depends on levels the PM may not have given — show "—" instead of guessing.
   const mid = r.buyLow !== null && r.buyHigh !== null ? (r.buyLow + r.buyHigh) / 2 : null
@@ -165,6 +167,9 @@ export default function RecDetail(p: Props) {
           </button>
           <button className="btn" onClick={() => p.onRecordTrade('SELL')}>
             Record sale
+          </button>
+          <button className="btn" onClick={() => navigate(`/research/${encodeURIComponent(r.symbol)}`)}>
+            📑 Research
           </button>
         </div>
         <div className="flex gap-2">

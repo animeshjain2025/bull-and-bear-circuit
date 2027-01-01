@@ -19,6 +19,7 @@ import { auth, db } from './firebase'
 import type { RecDecision, Transaction, TxType } from '../domain/portfolio'
 import { recFromDoc, recToDoc, type RecInput, type Recommendation } from '../domain/recommendations'
 import type { TargetUpdate } from '../domain/targets'
+import { researchFromDoc, type ResearchDoc } from '../domain/research'
 
 function ctx() {
   if (!db || !auth) throw new Error('Firebase is not configured')
@@ -178,6 +179,58 @@ export function useDeleteTransaction() {
       await deleteDoc(userDoc('transactions', id))
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['transactions'] }),
+  })
+}
+
+// ---------- research ----------
+
+/** Shared research document written by the "Update research" GitHub Action; null until it has run for the symbol. */
+export function useResearch(symbol: string) {
+  return useQuery({
+    queryKey: ['research', symbol],
+    queryFn: async (): Promise<ResearchDoc | null> => {
+      const { db: d } = ctx()
+      const snap = await getDoc(doc(d, 'research', symbol))
+      return snap.exists() ? researchFromDoc(snap.data()) : null
+    },
+  })
+}
+
+/** The investor's own overview text for a stock (private, under users/{uid}). */
+export function useResearchNote(symbol: string) {
+  return useQuery({
+    queryKey: ['researchNote', symbol],
+    queryFn: async (): Promise<{ overview: string }> => {
+      const snap = await getDoc(userDoc('researchNotes', symbol))
+      return { overview: snap.exists() ? String(snap.data().overview ?? '') : '' }
+    },
+  })
+}
+
+export function useSaveOverview() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ symbol, overview }: { symbol: string; overview: string }) => {
+      await setDoc(userDoc('researchNotes', symbol), { overview, updatedAt: Date.now() }, { merge: true })
+    },
+    onSuccess: (_d, v) => qc.invalidateQueries({ queryKey: ['researchNote', v.symbol] }),
+  })
+}
+
+export function useImportOverviews() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (rows: { symbol: string; overview: string }[]) => {
+      const { db: d } = ctx()
+      for (let i = 0; i < rows.length; i += 400) {
+        const batch = writeBatch(d)
+        for (const r of rows.slice(i, i + 400)) {
+          batch.set(userDoc('researchNotes', r.symbol), { overview: r.overview, updatedAt: Date.now() }, { merge: true })
+        }
+        await batch.commit()
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['researchNote'] }),
   })
 }
 

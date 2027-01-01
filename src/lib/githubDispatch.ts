@@ -30,11 +30,16 @@ export interface DispatchResult {
   needsToken?: boolean
 }
 
-export async function triggerPriceUpdate(): Promise<DispatchResult> {
+export const RESEARCH_WORKFLOW_PAGE = `https://github.com/${REPO}/actions/workflows/research.yml`
+
+export const triggerPriceUpdate = (): Promise<DispatchResult> => triggerWorkflow(WORKFLOW_FILE)
+
+/** Starts a workflow_dispatch workflow on main, optionally with inputs (e.g. { symbol: 'TCS' }). */
+export async function triggerWorkflow(file: string, inputs?: Record<string, string>): Promise<DispatchResult> {
   const token = getToken()
   if (!token) return { ok: false, needsToken: true, message: 'Add a GitHub token first.' }
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${file}/dispatches`, {
       method: 'POST',
       headers: {
         Accept: 'application/vnd.github+json',
@@ -42,7 +47,7 @@ export async function triggerPriceUpdate(): Promise<DispatchResult> {
         'X-GitHub-Api-Version': '2022-11-28',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ ref: 'main' }),
+      body: JSON.stringify(inputs ? { ref: 'main', inputs } : { ref: 'main' }),
     })
     if (res.status === 204) return { ok: true }
     if (res.status === 401) return { ok: false, needsToken: true, message: 'GitHub rejected the token (expired or wrong). Add a new one.' }
